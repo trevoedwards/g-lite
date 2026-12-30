@@ -290,7 +290,7 @@ static class G515KeyFiles
                 if (!Movable(recordsRead, macroEntry.File, read.Macros[macroEntry.File]))
                     throw new RefusedException("Not enough room after the keyboard's macros, and G-Lite can't move them");
                 keysWere = Bindings.Copy(keysWere);
-                foreach (var binding in keys.Concat(keysWere).Where(binding => Macros.IsMacro(binding) && binding[1] == macroEntry.File))
+                foreach (var binding in (keysWere == null ? keys : keys.Concat(keysWere)).Where(binding => Macros.IsMacro(binding) && binding[1] == macroEntry.File))
                     binding[1] = (byte)file;
                 // A macro's record: its pointer from byte 7.
                 foreach (var record in recordsRead)

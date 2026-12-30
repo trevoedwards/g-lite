@@ -227,7 +227,55 @@ static class ScreenCapture
     public static int[] Sample(Rectangle monitor, List<Zone> zones)
     {
         if (TestSample != null) return TestSample(zones.Count);
-        return zones.Select(zone => { using (var shrunk = Shrink(Pixels(monitor, zone.Area), 8, 8)) return Average(shrunk); }).ToArray();
+        if (zones.Count == 0) return new int[0];
+        if (zones.Count == 1)
+        {
+            using (var shrunk = Shrink(Pixels(monitor, zones[0].Area), 8, 8))
+                return new[] { Average(shrunk) };
+        }
+        // Single union StretchBlt instead of one GPU->CPU readback per zone.
+        var rects = new Rectangle[zones.Count];
+        rects[0] = Pixels(monitor, zones[0].Area);
+        var union = rects[0];
+        for (int i = 1; i < zones.Count; i++)
+        {
+            rects[i] = Pixels(monitor, zones[i].Area);
+            union = Rectangle.Union(union, rects[i]);
+        }
+        int captureWidth = Math.Max(8, Math.Min(128, union.Width));
+        int captureHeight = Math.Max(8, Math.Min(128, union.Height));
+        using (var shrunk = Shrink(union, captureWidth, captureHeight))
+        {
+            var data = shrunk.LockBits(new Rectangle(0, 0, captureWidth, captureHeight), ImageLockMode.ReadOnly, PixelFormat.Format32bppRgb);
+            var pixels = new byte[Math.Abs(data.Stride) * captureHeight];
+            try { Marshal.Copy(data.Scan0, pixels, 0, pixels.Length); }
+            finally { shrunk.UnlockBits(data); }
+            int stride = Math.Abs(data.Stride);
+            var result = new int[zones.Count];
+            for (int i = 0; i < zones.Count; i++)
+            {
+                var zoneRect = rects[i];
+                int x0 = Math.Max(0, Math.Min(captureWidth - 1, (int)((long)(zoneRect.Left - union.Left) * captureWidth / union.Width)));
+                int x1 = Math.Max(x0 + 1, Math.Min(captureWidth, (int)Math.Ceiling((double)(zoneRect.Right - union.Left) * captureWidth / union.Width)));
+                int y0 = Math.Max(0, Math.Min(captureHeight - 1, (int)((long)(zoneRect.Top - union.Top) * captureHeight / union.Height)));
+                int y1 = Math.Max(y0 + 1, Math.Min(captureHeight, (int)Math.Ceiling((double)(zoneRect.Bottom - union.Top) * captureHeight / union.Height)));
+                long red = 0, green = 0, blue = 0, count = 0;
+                for (int y = y0; y < y1; y++)
+                {
+                    int rowAt = y * stride;
+                    for (int x = x0; x < x1; x++)
+                    {
+                        int px = rowAt + x * 4;
+                        blue += pixels[px];
+                        green += pixels[px + 1];
+                        red += pixels[px + 2];
+                        count++;
+                    }
+                }
+                result[i] = count == 0 ? 0 : (int)(red / count) << 16 | (int)(green / count) << 8 | (int)(blue / count);
+            }
+            return result;
+        }
     }
 
     public static int Boost(int color, int boost)
@@ -280,7 +328,7 @@ class ScreenSampler
             int[] colors = null;
             try { colors = ScreenCapture.Sample(monitor, zones); } catch (Exception) { }
             try { context.Post(posted => { capturing = false; sampled(colors); }, null); }
-            catch (Exception) { }
+            catch (Exception) { capturing = false; }
         });
     }
 
@@ -527,7 +575,9 @@ class ScreenPreview : DrawnControl
             Cursor = i < 0 ? Cursors.Default : CursorFor(found);
             return;
         }
+        if (e.Button != MouseButtons.Left) { FinishDrag(); return; }
         var picture = Picture();
+        if (picture.Width <= 0 || picture.Height <= 0) return;
         float dx = (e.X - from.X) / picture.Width, dy = (e.Y - from.Y) / picture.Height, min = 0.03f;
         float left = start.Left, top = start.Top, right = start.Right, bottom = start.Bottom;
         if (edges == 0)
@@ -551,6 +601,17 @@ class ScreenPreview : DrawnControl
     protected override void OnMouseUp(MouseEventArgs e)
     {
         base.OnMouseUp(e);
+        if (e.Button == MouseButtons.Left) FinishDrag();
+    }
+
+    protected override void OnMouseCaptureChanged(EventArgs e)
+    {
+        base.OnMouseCaptureChanged(e);
+        FinishDrag();
+    }
+
+    void FinishDrag()
+    {
         if (grabbed < 0) return;
         grabbed = -1;
         if (Done != null) Done();

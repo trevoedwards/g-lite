@@ -358,7 +358,7 @@ class HeadsetPage : DevicePage
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) sidetoneTest.Dispose();
+        if (disposing) { debounce.Dispose(); sidetoneTest.Dispose(); }
         base.Dispose(disposing);
     }
 
@@ -391,7 +391,7 @@ class HeadsetPage : DevicePage
             settings.Bands = current.Bands == null ? null : (int[])current.Bands.Clone();
         else settings.Bands = settings.Bands.Select(band => Math.Max(-range, Math.Min(range, band))).ToArray();
         // Lights count the same way, each zone's only with an effect it lists.
-        if (settings.Lights == null || current.Lights == null || settings.Lights.Length != current.Lights.Length)
+        if (state == null || state.Zones == null || settings.Lights == null || current.Lights == null || settings.Lights.Length != current.Lights.Length)
             settings.Lights = current.Clone().Lights;
         else
             for (int zone = 0; zone < settings.Lights.Length; zone++)

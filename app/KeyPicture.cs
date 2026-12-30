@@ -53,7 +53,7 @@ class KeyPicture : MovingPicture
         SetModel(layout);
     }
 
-    protected override bool Moves { get { return !Picking; } }
+    protected override bool Moves { get { return !Picking && !live && (barId != 0x00 && barId != 0x01 || id != 0x00 && id != 0x01); } }
 
     public void SetModel(KeyLayout layout)
     {
@@ -138,7 +138,7 @@ class KeyPicture : MovingPicture
     public bool Live
     {
         get { return live; }
-        set { live = value; Cursor = value ? Cursors.Cross : Cursors.Default; dragging = false; Invalidate(); }
+        set { live = value; Cursor = value ? Cursors.Cross : Cursors.Default; dragging = false; SyncTimer(); Invalidate(); }
     }
 
     public void ShowLive(Color[] colors, bool[] outlined)
@@ -158,6 +158,7 @@ class KeyPicture : MovingPicture
         barId = other == null ? (byte)0xFF : other.Effect;
         barParameters = other == null ? new byte[10] : G515Profile.Encode(other, 100);
         bright = level;
+        SyncTimer();
         Invalidate();
     }
 
@@ -569,13 +570,13 @@ class KeyPicture : MovingPicture
 
     void PaintLive(Graphics graphics)
     {
-        var touched = dragging ? new HashSet<int>(Touched()) : new HashSet<int>();
+        var touched = dragging ? new HashSet<int>(Touched()) : null;
         for (int key = 0; key < keys.Count; key++)
         {
             var fill = liveColors != null && key < liveColors.Length && ids[key] >= 0
                 ? Ui.Mix(Theme.KeyOff, liveColors[key], bright / 100.0) : Theme.KeyOff;
             FillKey(graphics, key, fill);
-            if (touched.Contains(key) || (marked != null && key < marked.Length && marked[key]))
+            if ((touched != null && touched.Contains(key)) || (marked != null && key < marked.Length && marked[key]))
                 using (var pen = new Pen(Theme.Accent, 2 * DpiScale)) Outline(graphics, key, pen);
         }
         if (!dragging || !Dragged) return;

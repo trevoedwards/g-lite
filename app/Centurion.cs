@@ -49,9 +49,14 @@ abstract class CenturionDevice : Hidpp
     {
         if (pending == null) pending = stream.ReadAsync(buffer, 0, buffer.Length);
         var milliseconds = (int)(deadline - DateTime.UtcNow).TotalMilliseconds;
-        if (milliseconds <= 0 || !pending.Wait(milliseconds)) return null;
+        if (milliseconds <= 0 || Task.WaitAny(new Task[] { pending }, milliseconds) < 0) return null;
+        var done = pending;
         pending = null;
-        return (byte[])buffer.Clone();
+        Hidpp.CheckRead(done);
+        var copy = new byte[ReportLength];
+        int count = Math.Min(ReportLength, Math.Max(0, done.Result));
+        Buffer.BlockCopy(buffer, 0, copy, 0, count);
+        return copy;
     }
 }
 

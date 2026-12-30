@@ -217,7 +217,11 @@ class MicPage : DevicePage
         if (settings == null || micFeature == 0 || report.Length < 7 || report[2] != micFeature || report[3] >> 4 != 2) return;
         int field = report[5], value = report[6];
         if (field == MicProtocol.MuteField) settings.Muted = value == 0;
-        else if (field == MicProtocol.GainField) settings.Gain = Math.Min(100, (int)value);
+        else if (field == MicProtocol.GainField)
+        {
+            if (gain.Dragging || gainDebounce.Enabled) return;
+            settings.Gain = Math.Min(100, (int)value);
+        }
         else if (field == MicProtocol.SmartLockField) settings.SmartLock = value != 0;
         else return;
         RefreshControls();

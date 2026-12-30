@@ -35,11 +35,12 @@ static class Devices
     [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
     static extern int CM_Get_Device_Interface_List(ref Guid interfaceClass, string deviceId, char[] buffer, int length, int flags);
 
-    static readonly Regex PlainModels = new Regex(@"PID_(C22D|C22E|C229|C216|C218|C219|004F|0050|" + RacingGear.Ids + ")", RegexOptions.IgnoreCase);
+    static readonly Regex PlainModels = new Regex(@"PID_(C22D|C22E|C229|C216|C218|C219|004F|0050|" + RacingGear.Ids + ")", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    static readonly Regex FirmwareModels = new Regex(@"PID_(" + RacingGear.FirmwareIds + ")", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     // Audio devices, and old devices that may not speak HID++ (or answer it): listed for their report when the HID++ scan didn't find them.
     // Ids from docs/research/device-map.md and usb-id-registry.md. Each keyboard by its G-key or LCD component, so it's listed once.
     static readonly Regex UnfoundModels = new Regex(
-        @"VID_046D&PID_(0[AB][0-9A-F]{2}|C01E|C041|C048|C049|C051|C066|C068|C06B|C07C|C21C|C222|C225|C227|C22B|C245|C246|C247|C248|C249|C24A|C24B|C24C|C24D|C24E|C531)", RegexOptions.IgnoreCase);
+        @"VID_046D&PID_(0[AB][0-9A-F]{2}|C01E|C041|C048|C049|C051|C066|C068|C06B|C07C|C21C|C222|C225|C227|C22B|C245|C246|C247|C248|C249|C24A|C24B|C24C|C24D|C24E|C531)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     static readonly Dictionary<string, string[]> PlainNames = new Dictionary<string, string[]>
     {
         { "C22D", new[] { "G510 Gaming Keyboard", "keyboard" } },
@@ -91,7 +92,10 @@ static class Devices
             if (CM_Get_Device_Interface_List(ref classId, null, buffer, length, 0) != 0) continue;
             return new string(buffer).Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries)
                 .Where(path => path.StartsWith(start, StringComparison.OrdinalIgnoreCase)
-                    && Regex.IsMatch(path, "046D|VID_9886&PID_00(4F|50)", RegexOptions.IgnoreCase) && path.LastIndexOf("#{") > 4)
+                    && (path.IndexOf("046D", StringComparison.OrdinalIgnoreCase) >= 0
+                        || path.IndexOf("VID_9886&PID_004F", StringComparison.OrdinalIgnoreCase) >= 0
+                        || path.IndexOf("VID_9886&PID_0050", StringComparison.OrdinalIgnoreCase) >= 0)
+                    && path.LastIndexOf("#{") > 4)
                 .Select(path => path.Substring(4, path.LastIndexOf("#{") - 4).Replace('#', '\\').ToUpperInvariant()).ToArray();
         }
         return new string[0];
@@ -250,7 +254,7 @@ static class Devices
             int colAt = id.IndexOf("&COL", StringComparison.OrdinalIgnoreCase), slash = id.LastIndexOf('\\'),
                 ampAt = id.LastIndexOf('&');
             if (colAt < 0 || slash < 0 || ampAt < slash || PlainModels.IsMatch(id)
-                || Regex.IsMatch(id, "PID_(" + RacingGear.FirmwareIds + ")")) continue;
+                || FirmwareModels.IsMatch(id)) continue;
             var group = id.Substring(0, colAt) + "|" + id.Substring(slash, ampAt - slash);
             int page, outputLength;
             var path = PathOf(id);
@@ -310,7 +314,7 @@ static class Devices
             {
                 var oldKey = device.SettingsKey;
                 device.Name = entry.Value;
-                Backups.Move(oldKey, device.SettingsKey);
+                if (oldKey != device.SettingsKey) Backups.Move(oldKey, device.SettingsKey);
             }
         foreach (var device in all.Where(device => device.IsLitra)) device.Kind = "light";
         foreach (var device in all.Where(device => device.IsMicrophone)) device.Kind = "microphone";
@@ -698,9 +702,13 @@ static class HidCaps
 class DeviceWatcher : IDisposable
 {
     readonly List<FileStream> streams = new List<FileStream>();
+    readonly System.Threading.CancellationTokenSource cancel = new System.Threading.CancellationTokenSource();
     volatile bool done;
     // A listener couldn't start, or stopped on an error, as when its device was unplugged: MainWindow.Listen then makes a new watcher.
     public volatile bool Ended;
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool CancelIoEx(SafeFileHandle handle, IntPtr overlapped);
 
     // widePaths: the A50 X's base stations, whose events are 64-byte reports (A50XBaseStation), and the A30's dongles, whose
     // collection may have a longer one than its events (A30Dongle).
@@ -723,26 +731,48 @@ class DeviceWatcher : IDisposable
         if (handle.IsInvalid) { Ended = true; return; }
         var stream = new FileStream(handle, FileAccess.ReadWrite, 1, true);
         streams.Add(stream);
-        Task.Run(() =>
+        var token = cancel.Token;
+        Task.Run(async () =>
         {
             var buffer = new byte[size];
             while (!done)
             {
                 int read;
-                try { read = stream.Read(buffer, 0, size); }
+                try { read = await stream.ReadAsync(buffer, 0, size, token).ConfigureAwait(false); }
+                catch (OperationCanceledException) { return; }
+                catch (ObjectDisposedException) { return; }
                 catch (Exception ex)
                 {
-                    if (!done) Log.Add("G-Lite", "error", "stopped listening to a device's events: " + ex.Message);
-                    Ended = true;
+                    if (!done)
+                    {
+                        Log.Add("G-Lite", "error", "stopped listening to a device's events: " + ex.Message);
+                        Ended = true;
+                    }
                     return;
                 }
-                try { if (read >= 7) heard(key, (byte[])buffer.Clone()); }
-                catch (Exception ex) { Log.Add("G-Lite", "error", "a device event failed: " + ex.GetType().Name + ", " + ex.Message); }
+                if (read >= 7)
+                {
+                    var copy = new byte[read];
+                    Buffer.BlockCopy(buffer, 0, copy, 0, read);
+                    try { heard(key, copy); }
+                    catch (Exception ex) { Log.Add("G-Lite", "error", "a device event failed: " + ex.GetType().Name + ", " + ex.Message); }
+                }
             }
         });
     }
 
-    public void Dispose() { done = true; foreach (var stream in streams) stream.Dispose(); }
+    public void Dispose()
+    {
+        done = true;
+        cancel.Cancel();
+        foreach (var stream in streams)
+        {
+            try { if (!stream.SafeFileHandle.IsClosed && !stream.SafeFileHandle.IsInvalid) CancelIoEx(stream.SafeFileHandle, IntPtr.Zero); }
+            catch (Exception) { }
+            stream.Dispose();
+        }
+        cancel.Dispose();
+    }
 }
 
 class ScanProbe : IDisposable
@@ -813,9 +843,14 @@ class ScanProbe : IDisposable
             var reply = Next(end);
             if (reply == null) return null;
             if (reply[1] != index) continue;
-            if (reply[2] == 0x8F && reply[3] == feature) { lastError = reply[5]; return null; }
+            if (reply[2] == 0x8F && reply[3] == feature && (feature == 0 && fn == 1 || reply[4] == message[3])) { lastError = reply[5]; return null; }
             if (reply[2] == 0xFF && reply[3] == feature && reply[4] == message[3]) return null;
-            if (reply[2] == feature && reply[3] == message[3]) return reply.Skip(4).ToArray();
+            if (reply[2] == feature && reply[3] == message[3])
+            {
+                var tail = new byte[reply.Length - 4];
+                Buffer.BlockCopy(reply, 4, tail, 0, tail.Length);
+                return tail;
+            }
         }
     }
 
@@ -831,8 +866,13 @@ class ScanProbe : IDisposable
             var reply = Next(end);
             if (reply == null) return null;
             if (reply[1] != index) continue;
-            if (reply[2] == 0x8F && reply[3] == subId) return null;
-            if (reply[2] == subId && reply[3] == register) return reply.Skip(4).ToArray();
+            if (reply[2] == 0x8F && reply[3] == subId && reply[4] == register) return null;
+            if (reply[2] == subId && reply[3] == register)
+            {
+                var tail = new byte[reply.Length - 4];
+                Buffer.BlockCopy(reply, 4, tail, 0, tail.Length);
+                return tail;
+            }
         }
     }
 }

@@ -75,8 +75,9 @@ class KeyboardView : Form
         boardHeight = HeaderHeight + height + 2 * Pad + 20;
         Rescale(WindowHelpers.At(Point.Empty));
         var timer = new System.Windows.Forms.Timer { Interval = 33 };
-        timer.Tick += (s, e) => { Tick(); Invalidate(); };
-        timer.Start();
+        timer.Tick += (s, e) => { if (!Visible) { timer.Stop(); return; } Tick(); Invalidate(); };
+        VisibleChanged += (s, e) => { timer.Enabled = Visible; };
+        FormClosed += (s, e) => timer.Dispose();
         FormClosing += (s, e) => { if (e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); } };
         MouseDown += (s, e) =>
         {

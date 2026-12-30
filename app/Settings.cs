@@ -6,7 +6,12 @@ using System.Linq;
 static class Settings
 {
     static readonly string[] Defaults = { "check-updates=1", "auto-update=0", "skip-version=", "tray-tip-shown=0", "theme=system" };
-    public static string Location = Locate();
+    static string location;
+    public static string Location
+    {
+        get { if (location == null) location = Locate(); return location; }
+        set { lock (gate) { location = value; cached = null; cachedAt = null; loaded = false; } }
+    }
 
     static string Locate()
     {
@@ -32,6 +37,8 @@ static class Settings
     // of the defaults alone would replace every preset in the file.
     static string[] lastLines = new string[0];
     static bool loaded;
+    static Dictionary<string, string> cached;
+    static string cachedAt;
 
     // Another program can hold the file for a moment (an antivirus scan, a sync client): a read or write is tried again a few times,
     // and a read that still fails gives what was read last. A mouse screen's timer reading it threw out of G-Lite.
@@ -45,6 +52,7 @@ static class Settings
 
     static Dictionary<string, string> Read()
     {
+        if (cached != null && loaded && cachedAt == Location) return cached;
         var settings = new Dictionary<string, string>();
         var lines = Retry(() =>
         {
@@ -58,16 +66,24 @@ static class Settings
             int equalsAt = line.IndexOf('=');
             if (equalsAt > 0) settings[line.Substring(0, equalsAt).Trim()] = line.Substring(equalsAt + 1).Trim();
         }
+        if (loaded) { cached = settings; cachedAt = Location; }
         return settings;
     }
 
-    static void Write(Dictionary<string, string> settings)
+    static bool Write(Dictionary<string, string> settings)
     {
-        if (!loaded) return;
+        if (!loaded) return false;
         var lines = settings.Select(pair => pair.Key + "=" + pair.Value).ToArray();
-        if (WriteLines(Location, lines)) lastLines = lines;
+        if (WriteLines(Location, lines))
+        {
+            lastLines = lines;
+            cached = settings;
+            cachedAt = Location;
+            return true;
+        }
         // Not on this thread, which holds the lock: Log reads a setting when it's first used.
-        else System.Threading.Tasks.Task.Run(() => Log.Add("", "error", "settings.txt couldn't be written"));
+        System.Threading.Tasks.Task.Run(() => Log.Add("", "error", "settings.txt couldn't be written"));
+        return false;
     }
 
     // To a new file that then takes the old one's place: G-Lite stopped halfway, or a power cut, leaves the old one whole. False when
@@ -115,6 +131,8 @@ static class Settings
         lock (gate)
         {
             loaded = false;
+            cached = null;
+            cachedAt = null;
             var settings = Read();
             if (!File.Exists(Location) || new FileInfo(Location).Length == 0) Write(settings);
         }
@@ -126,7 +144,7 @@ static class Settings
     {
         lock (gate)
         {
-            var settings = Read();
+            var settings = new Dictionary<string, string>(Read());
             var old = settings.Keys.Where(key => key.StartsWith(from)).ToList();
             if (old.Count == 0) return;
             foreach (var key in old)
@@ -141,20 +159,26 @@ static class Settings
 
     public static string Get(string key)
     {
-        string value;
-        return All().TryGetValue(key, out value) ? value : "";
+        lock (gate)
+        {
+            string value;
+            return Read().TryGetValue(key, out value) ? value : "";
+        }
     }
 
-    public static IEnumerable<string> Keys() { return All().Keys; }
+    public static IEnumerable<string> Keys() { lock (gate) return Read().Keys.ToList(); }
 
-    public static Dictionary<string, string> All() { lock (gate) return Read(); }
+    public static Dictionary<string, string> All() { lock (gate) return new Dictionary<string, string>(Read()); }
 
     public static void Remove(string key)
     {
         lock (gate)
         {
-            var settings = Read();
-            if (settings.Remove(key)) Write(settings);
+            var current = Read();
+            if (!current.ContainsKey(key)) return;
+            var next = new Dictionary<string, string>(current);
+            next.Remove(key);
+            Write(next);
         }
     }
 
@@ -162,11 +186,36 @@ static class Settings
     {
         lock (gate)
         {
-            var settings = Read();
+            var current = Read();
             string was;
-            if (settings.TryGetValue(key, out was) && was == value) return;
-            settings[key] = value;
-            Write(settings);
+            if (current.TryGetValue(key, out was) && was == value) return;
+            var next = new Dictionary<string, string>(current);
+            next[key] = value;
+            Write(next);
+        }
+    }
+
+    public static void SetMany(IEnumerable<KeyValuePair<string, string>> updates, IEnumerable<string> removals)
+    {
+        lock (gate)
+        {
+            var current = Read();
+            var next = new Dictionary<string, string>(current);
+            bool changed = false;
+            if (updates != null)
+                foreach (var pair in updates)
+                {
+                    string was;
+                    if (!next.TryGetValue(pair.Key, out was) || was != pair.Value)
+                    {
+                        next[pair.Key] = pair.Value;
+                        changed = true;
+                    }
+                }
+            if (removals != null)
+                foreach (var key in removals)
+                    if (next.Remove(key)) changed = true;
+            if (changed) Write(next);
         }
     }
 }

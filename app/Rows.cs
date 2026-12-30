@@ -227,11 +227,14 @@ class RowTitle : Label
     public readonly Label Hint;
     // The tooltip set last: null for none.
     string tipText;
+    int measuredWidth = -1;
+    string measuredText;
+    string measuredHint;
 
     public RowTitle(Label hint)
     {
         Hint = hint;
-        hint.TextChanged += (s, e) => { AccessibleDescription = hint.Text; Invalidate(); };
+        hint.TextChanged += (s, e) => { measuredWidth = -1; AccessibleDescription = hint.Text; Invalidate(); };
         hint.ForeColorChanged += (s, e) => Invalidate();
         AccessibleDescription = hint.Text;
     }
@@ -243,12 +246,17 @@ class RowTitle : Label
         var flags = TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis;
         Ui.Draw(e.Graphics, Text, Font, new RectangleF(0, top, Width, titleHeight), ForeColor, flags);
         if (hintHeight > 0) Ui.Draw(e.Graphics, Hint.Text, Hint.Font, new RectangleF(0, top + titleHeight, Width, hintHeight), Hint.ForeColor, flags);
-        // Measured as drawn: without padding, and & as itself.
-        var measure = TextFormatFlags.SingleLine | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix;
-        bool cut = TextRenderer.MeasureText(Text, Font, Size.Empty, measure).Width > Width
-            || (hintHeight > 0 && TextRenderer.MeasureText(Hint.Text, Hint.Font, Size.Empty, measure).Width > Width);
-        string text = cut ? Text + (hintHeight > 0 ? "\n" + Hint.Text : "") : null;
-        if (text != tipText) { tipText = text; tip.SetToolTip(this, text); }
+        if (measuredWidth != Width || measuredText != Text || measuredHint != Hint.Text)
+        {
+            measuredWidth = Width;
+            measuredText = Text;
+            measuredHint = Hint.Text;
+            var measure = TextFormatFlags.SingleLine | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix;
+            bool cut = TextRenderer.MeasureText(Text, Font, Size.Empty, measure).Width > Width
+                || (hintHeight > 0 && TextRenderer.MeasureText(Hint.Text, Hint.Font, Size.Empty, measure).Width > Width);
+            string text = cut ? Text + (hintHeight > 0 ? "\n" + Hint.Text : "") : null;
+            if (text != tipText) { tipText = text; tip.SetToolTip(this, text); }
+        }
     }
 
     // The hint has no parent to dispose it, and Ui's style and font lists keep it until it is.

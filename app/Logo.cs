@@ -12,9 +12,9 @@ static class Logo
     public static Bitmap Draw(int size)
     {
         float scale = size / 100f;
-        var bitmap = new Bitmap(size, size);
-        using (var disc = new Bitmap(size, size))
-        using (var letters = new Bitmap(size, size))
+        var bitmap = new Bitmap(size, size, PixelFormat.Format32bppArgb);
+        using (var disc = new Bitmap(size, size, PixelFormat.Format32bppArgb))
+        using (var letters = new Bitmap(size, size, PixelFormat.Format32bppArgb))
         {
             using (var graphics = Graphics.FromImage(disc))
             using (var white = new SolidBrush(Color.White))
@@ -30,9 +30,34 @@ static class Logo
                 matrix.Scale(scale, scale);
                 DrawLetters(graphics, matrix, pen);
             }
-            for (int y = 0; y < size; y++)
-                for (int x = 0; x < size; x++)
-                    bitmap.SetPixel(x, y, Color.FromArgb(disc.GetPixel(x, y).A * (255 - letters.GetPixel(x, y).A) / 255, 255, 255, 255));
+            var rect = new Rectangle(0, 0, size, size);
+            var discData = disc.LockBits(rect, ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+            var letterData = letters.LockBits(rect, ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+            var outData = bitmap.LockBits(rect, ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
+            try
+            {
+                int bytes = Math.Abs(outData.Stride) * size;
+                var discBuf = new byte[bytes];
+                var letterBuf = new byte[bytes];
+                var outBuf = new byte[bytes];
+                System.Runtime.InteropServices.Marshal.Copy(discData.Scan0, discBuf, 0, bytes);
+                System.Runtime.InteropServices.Marshal.Copy(letterData.Scan0, letterBuf, 0, bytes);
+                for (int i = 0; i < bytes; i += 4)
+                {
+                    int alpha = discBuf[i + 3] * (255 - letterBuf[i + 3]) / 255;
+                    outBuf[i] = 255;
+                    outBuf[i + 1] = 255;
+                    outBuf[i + 2] = 255;
+                    outBuf[i + 3] = (byte)alpha;
+                }
+                System.Runtime.InteropServices.Marshal.Copy(outBuf, 0, outData.Scan0, bytes);
+            }
+            finally
+            {
+                disc.UnlockBits(discData);
+                letters.UnlockBits(letterData);
+                bitmap.UnlockBits(outData);
+            }
         }
         return bitmap;
     }

@@ -110,8 +110,13 @@ static class BatteryIcons
 
     public static void Save(List<BatteryIcon> icons)
     {
-        for (int number = 1; number <= icons.Count; number++) Settings.Set("tray-icon-" + number, icons[number - 1].ToText());
-        for (int number = icons.Count + 1; Settings.Get("tray-icon-" + number) != ""; number++) Settings.Remove("tray-icon-" + number);
+        var updates = new List<KeyValuePair<string, string>>();
+        for (int number = 1; number <= icons.Count; number++)
+            updates.Add(new KeyValuePair<string, string>("tray-icon-" + number, icons[number - 1].ToText()));
+        var removals = new List<string>();
+        for (int number = icons.Count + 1; Settings.Get("tray-icon-" + number) != ""; number++)
+            removals.Add("tray-icon-" + number);
+        Settings.SetMany(updates, removals);
     }
 
     // Off until turned on in Settings; the icons set up stay saved.
@@ -343,6 +348,7 @@ class TraySection : Control
         var old = Controls.Cast<Control>().ToList();
         Controls.Clear();
         foreach (var control in old) control.Dispose();
+        Ui.Forget();
         Width = (int)Math.Round(DesignWidth * scale);
         enables.Clear();
         int top = 0;

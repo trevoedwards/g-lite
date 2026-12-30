@@ -26,12 +26,15 @@ class MousePicture : MovingPicture
         AccessibleName = "Mouse";
     }
 
+    protected override bool Moves { get { return light == null || (light.Effect != 0x00 && light.Effect != 0x01 && light.Effect != MouseProtocol.EachLed); } }
+
     public void Display(MouseLight newLight, int newDpi, string newStage, string newRate)
     {
         light = newLight;
         dpi = newDpi;
         stage = newStage;
         rate = newRate;
+        SyncTimer();
         Invalidate();
     }
 
@@ -189,6 +192,7 @@ class MousePage : DevicePage
         : base(found, fake, found.ShortName, "mouse", "profile." + found.SettingsKey + ".")
     {
         this.mouse = mouse;
+        invertWanted = Settings.Get(InvertKey) == "1";
         debounce.Tick += (s, e) => { debounce.Stop(); Send(); };
         ledRelease.Tick += (s, e) => { ledRelease.Stop(); ReleaseLogo(); };
         backupsButton = BackupsButton("mouse's profile");
@@ -654,7 +658,8 @@ class MousePage : DevicePage
             }
         if (settings.Buttons != null && !Bindings.HasLeft(settings.Buttons, ButtonCount))
             settings.Buttons[0] = (byte[])Bindings.MouseActions[0].Bytes.Clone();
-        Func<int, int> snap = value => state != null && state.Dpis.Length > 0 ? NearestDpi(value) : value;
+        if (state == null) return;
+        Func<int, int> snap = value => state.Dpis.Length > 0 ? NearestDpi(value) : value;
         int[] stageDpis = current.StageDpis;
         if (settings.StageDpis != null && stageDpis != null && state.Writable)
         {
@@ -1325,11 +1330,6 @@ class MousePage : DevicePage
         if (state == null || sector == state.Sector) return;
         LogUserAction("Switch to " + state.ProfileName(sector));
         debounce.Stop();
-        saving = false;
-        sequence++;
-        DropPreset();
-        lightSet = false;
-        dirty = false;
         buttonRows.Recording = -1;
         saveButton.Enabled = false;
         var deviceState = state;
@@ -1345,13 +1345,14 @@ class MousePage : DevicePage
             runningSector = sector;
         }, () =>
         {
-            if (taken) Note = NotWritten;
+            if (taken) { ShowStatus(NotWritten, true); RefreshControls(); return; }
+            saving = false;
+            sequence++;
+            DropPreset();
+            lightSet = false;
+            dirty = false;
             Load();
-        }, message =>
-        {
-            ShowStatus(message, true);
-            Load();
-        });
+        }, message => { ShowStatus(message, true); RefreshControls(); });
     }
 
     // One backup before a write: the profile as read, the sectors its macros use, and those placed macros are about to take.
@@ -1797,7 +1798,7 @@ class MousePage : DevicePage
                 });
             }
             catch (IOException) { }
-        });
+        }, message => { spying = false; });
     }
 
     void StopSpy()
@@ -1805,7 +1806,7 @@ class MousePage : DevicePage
         if (!spying) return;
         spying = false;
         if (spy != null) { spy.Dispose(); spy = null; }
-        RunOnDevice(hidpp => { try { MouseProtocol.StopButtonSpy(hidpp); } catch (HidppError) { } });
+        RunOnDevice(hidpp => { try { MouseProtocol.StopButtonSpy(hidpp); } catch (HidppError) { } }, null, message => { });
     }
 
     internal void Pressed(int bits)
@@ -1908,9 +1909,12 @@ class MousePage : DevicePage
         RefreshControls();
     }
 
+    bool invertWanted;
+
     void SetInvert(bool on)
     {
         if (state == null) return;
+        invertWanted = on;
         Settings.Set(InvertKey, on ? "1" : "0");
         LogUserAction(on ? "Invert scrolling" : "Normal scrolling");
         RunOnDevice(hidpp => mouse.SetInvert(hidpp, on), () => { state.Inverted = on; RefreshControls(); });
@@ -1918,7 +1922,7 @@ class MousePage : DevicePage
 
     internal void Watch()
     {
-        if (Settings.Get(InvertKey) != "1") return;
+        if (!invertWanted || !Visible) return;
         RunOnDevice(hidpp =>
         {
             try { mouse.SetInvert(hidpp, true); }
@@ -2057,7 +2061,19 @@ class MousePage : DevicePage
     string LightKey { get { return "lighting." + found.SettingsKey; } }
 
     // A G305 loses its live light when switched off, and a scan remakes its screen: the new one reads the mouse to send it again.
-    protected override bool SendsAgain { get { return base.SendsAgain || (LiveOnly && KeptLight() != null); } }
+    protected override bool SendsAgain { get { return base.SendsAgain || invertWanted || (LiveOnly && KeptLight() != null); } }
+
+    protected override bool ReopensWhenFound { get { return invertWanted || base.ReopensWhenFound; } }
+
+    protected override void Opened(Hidpp hidpp)
+    {
+        if (!invertWanted) return;
+        try { mouse.SetInvert(hidpp, true); }
+        catch (NotSupportedException) { }
+        catch (HidppError) { }
+        catch (TimeoutException) { }
+        catch (RefusedException) { }
+    }
 
     // A light G-Lite keeps and sends again, the mouse keeping none in its profile: the G305's (0x8070) and a 0x1300 logo's, like the
     // original G502's, which is known before the mouse is read.

@@ -189,7 +189,8 @@ class MovingPicture : DrawnControl
     protected virtual bool Moves { get { return true; } }
 
     // Not while Device pictures is off, which leaves the picture 0 high and still Visible.
-    void Run() { timer.Enabled = Visible && Height > 0; }
+    protected void SyncTimer() { Run(); }
+    void Run() { timer.Enabled = Visible && Height > 0 && Moves; }
 
     // A timer left running would keep the picture and its screen in memory. Last: closing raises VisibleChanged, which starts it.
     protected override void Dispose(bool disposing)
@@ -782,7 +783,7 @@ class Dropdown : DrawnControl
             item.AutoSize = false;
             item.Size = new Size(rowWidth, rowHeight);
         }
-        menu.Closed += (s, args) => BeginInvoke((Action)menu.Dispose);
+        menu.Closed += (s, args) => { if (IsHandleCreated && !IsDisposed) BeginInvoke((Action)menu.Dispose); else menu.Dispose(); };
         menu.Show(this, new Point(0, Height + (int)(2 * DpiScale)));
     }
 
@@ -846,9 +847,10 @@ class TextField : DrawnControl
         {
             placeholder = value;
             if (Box.IsHandleCreated) SendMessage(Box.Handle, 0x1501, IntPtr.Zero, value);
-            else Box.HandleCreated += (s, e) => SendMessage(Box.Handle, 0x1501, IntPtr.Zero, placeholder);
+            else if (!placeholderHooked) { placeholderHooked = true; Box.HandleCreated += (s, e) => SendMessage(Box.Handle, 0x1501, IntPtr.Zero, placeholder); }
         }
     }
+    bool placeholderHooked;
 
     public TextField()
     {
@@ -987,12 +989,14 @@ class Slider : DrawnControl
 
     int Next(int direction)
     {
+        if (Stops == null || Stops.Length == 0) return Value;
         int at = Array.IndexOf(Stops, Nearest(Value));
         return Stops[Math.Max(0, Math.Min(Stops.Length - 1, at + direction))];
     }
 
     int Nearest(int value)
     {
+        if (Stops == null || Stops.Length == 0) return value;
         int best = Stops[0];
         foreach (int stop in Stops) if (Math.Abs(stop - value) < Math.Abs(best - value)) best = stop;
         return best;
@@ -1013,7 +1017,7 @@ class Slider : DrawnControl
     // The thumb's centre stops 11 px from each end, so its hover halo (4 px around its 7 px radius) isn't cut off by the control.
     static float Travel { get { return 11 * DpiScale; } }
 
-    float X(int value) { return Travel + (float)((long)value * (Width - 2 * Travel) / Max); }
+    float X(int value) { return Max <= 0 ? Travel : Travel + (float)((long)value * (Width - 2 * Travel) / Max); }
 
     protected override void OnPaint(PaintEventArgs e)
     {
@@ -1242,6 +1246,12 @@ class ScrollPanel : Control
         bar.MouseLeave();
     }
 
+    protected override void OnMouseCaptureChanged(EventArgs e)
+    {
+        base.OnMouseCaptureChanged(e);
+        bar.MouseUp();
+    }
+
     protected override void OnPaint(PaintEventArgs e)
     {
         e.Graphics.Clear(BackColor);
@@ -1306,6 +1316,7 @@ class ThinBar
     {
         if (grabbedAt >= 0)
         {
+            if (e.Button != MouseButtons.Left) { MouseUp(); return false; }
             float top, height, travel;
             Thumb(out top, out height, out travel);
             if (travel > 0) scrollTo(grabbedOffset + (int)Math.Round((e.Y - grabbedAt) * (content() - owner.Height) / travel));

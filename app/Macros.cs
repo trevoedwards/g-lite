@@ -127,6 +127,7 @@ static class Macros
     public static List<byte[]> Steps(Func<int, byte[]> readSector, int sector, int offset)
     {
         var steps = new List<byte[]>();
+        var visited = new HashSet<int> { (sector << 16) | (offset & 0xFFFF) };
         var data = readSector(sector);
         while (steps.Count < MaxSteps)
         {
@@ -143,6 +144,7 @@ static class Macros
                 if (step[1] != 0x00) return null;
                 sector = step[2];
                 offset = step[3] << 8 | step[4];
+                if (!visited.Add((sector << 16) | (offset & 0xFFFF))) return null;
                 data = readSector(sector);
                 continue;
             }

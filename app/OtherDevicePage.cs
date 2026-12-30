@@ -872,6 +872,7 @@ class OtherDevicePage : DevicePage
         List<int> refused = null;
         OtherSettings before = null;
         int startedAt = sequence;
+        int decremented = 0;
         System.Threading.Interlocked.Increment(ref loadsQueued);
         RunOnDevice(device =>
         {
@@ -889,7 +890,11 @@ class OtherDevicePage : DevicePage
                 foreach (var setting in refused) want.Restore(setting, before);
                 read.Set = want;
             }
-            finally { System.Threading.Interlocked.Decrement(ref loadsQueued); }
+            finally
+            {
+                if (System.Threading.Interlocked.Exchange(ref decremented, 1) == 0)
+                    System.Threading.Interlocked.Decrement(ref loadsQueued);
+            }
         }, () =>
         {
             state = read;
@@ -905,6 +910,11 @@ class OtherDevicePage : DevicePage
             Loaded();
             if (refused != null && refused.Count > 0) Refused(refused, before);
             rememberedAtLoad = remembered.Clone();
+        }, message =>
+        {
+            if (System.Threading.Interlocked.Exchange(ref decremented, 1) == 0)
+                System.Threading.Interlocked.Decrement(ref loadsQueued);
+            ShowStatus(message, true);
         });
     }
 }
@@ -940,9 +950,9 @@ class BacklightPicture : IDisposable
     void Tick()
     {
         var form = picture.FindForm();
-        bool minimized = form != null && form.WindowState == FormWindowState.Minimized;
-        if (minimized && presses != null) { presses.Dispose(); presses = null; }
-        if (minimized) return;
+        bool paused = !picture.Visible || (form != null && form.WindowState == FormWindowState.Minimized);
+        if (paused && presses != null) { presses.Dispose(); presses = null; }
+        if (paused) return;
         if (effect == Reaction && presses == null) presses = new KeyPresses();
         Draw();
     }

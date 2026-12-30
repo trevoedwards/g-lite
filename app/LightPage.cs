@@ -345,7 +345,8 @@ class LightPage : DevicePage
         LogUserAction("Try effect " + name);
         var state = current.Clone();
         RunOnDevice(hidpp => LitraProtocol.TryEffect(hidpp, group, index, id, state),
-            () => ShowStatus("Sent " + name + ". What lit up? Please say in your issue."));
+            () => ShowStatus("Sent " + name + ". What lit up? Please say in your issue."),
+            message => { trying = false; tried = null; RefreshControls(); ShowStatus(message, true); });
     }
 
     void StopTrying()

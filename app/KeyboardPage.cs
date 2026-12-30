@@ -890,7 +890,7 @@ class KeyboardPage : DevicePage
                 }
                 catch (Exception ex) { Failed(ex); throw; }
                 finally { sending = false; }
-            }, null, message => { });
+            }, null, message => { sending = false; });
             return;
         }
         if (released) { released = false; force = true; ClearStatus(); }
@@ -941,8 +941,13 @@ class KeyboardPage : DevicePage
             }
             catch (Exception ex) { Failed(ex); throw; }
             finally { sending = false; }
-        }, null, message => { });
+        }, null, message => { sending = false; });
     }
+
+    int[] animFrameColors;
+    Dictionary<int, int> animById;
+    Color[] animKeyColors;
+    bool[] animEmptyOutline;
 
     // A frame of the live effect: drawn on the picture, and the keys whose colour changed sent to the keyboard (all of them every 2 s,
     // with the claim again, as the Screen effect does).
@@ -965,10 +970,10 @@ class KeyboardPage : DevicePage
         animation.Direction = current.Direction;
         double seconds = animationClock.Elapsed.TotalSeconds, elapsed = Math.Min(0.25, seconds - lastFrame);
         lastFrame = seconds;
-        var frameColors = new int[keyField.Count];
-        animation.Frame(keyField, seconds, elapsed, frameColors);
+        if (animFrameColors == null || animFrameColors.Length != keyField.Count) animFrameColors = new int[keyField.Count];
+        animation.Frame(keyField, seconds, elapsed, animFrameColors);
         if (animation.Problem != animationProblem) { animationProblem = animation.Problem; statusDirty = true; }
-        ShowAnimation(frameColors);
+        ShowAnimation(animFrameColors);
         // Lost and Failed, on the device's thread, drop the map to force a full frame; this frame keeps the one it took.
         var lastSent = sentColors;
         bool full = force || lastSent == null || DateTime.UtcNow >= sampler.NextRefresh;
@@ -977,7 +982,7 @@ class KeyboardPage : DevicePage
         var changes = new Dictionary<int, int>();
         for (int i = 0; i < keyField.Count; i++)
         {
-            int id = keyField.Ids[i], color = frameColors[i], before;
+            int id = keyField.Ids[i], color = animFrameColors[i], before;
             bool known = lastSent.TryGetValue(id, out before);
             if (full || !known || ScreenCapture.Distance(before, color) > 9 || (color == 0 && before != 0)) changes[id] = color;
         }
@@ -1017,21 +1022,23 @@ class KeyboardPage : DevicePage
             }
             catch (Exception ex) { Failed(ex); throw; }
             finally { sending = false; }
-        }, null, message => { });
+        }, null, message => { sending = false; });
     }
 
     void ShowAnimation(int[] frameColors)
     {
-        var byId = new Dictionary<int, int>();
-        for (int i = 0; i < keyField.Count; i++) byId[keyField.Ids[i]] = frameColors[i];
-        var keyColors = new Color[picture.Count];
+        if (animById == null) animById = new Dictionary<int, int>(keyField.Count);
+        else animById.Clear();
+        for (int i = 0; i < keyField.Count; i++) animById[keyField.Ids[i]] = frameColors[i];
+        if (animKeyColors == null || animKeyColors.Length != picture.Count) animKeyColors = new Color[picture.Count];
+        if (animEmptyOutline == null || animEmptyOutline.Length != picture.Count) animEmptyOutline = new bool[picture.Count];
         for (int key = 0; key < picture.Count; key++)
         {
             int color;
-            byId.TryGetValue(picture.IdOf(key), out color);
-            keyColors[key] = Color.FromArgb(color >> 16 & 0xFF, color >> 8 & 0xFF, color & 0xFF);
+            animById.TryGetValue(picture.IdOf(key), out color);
+            animKeyColors[key] = Color.FromArgb(color >> 16 & 0xFF, color >> 8 & 0xFF, color & 0xFF);
         }
-        picture.ShowLive(keyColors, new bool[picture.Count]);
+        picture.ShowLive(animKeyColors, animEmptyOutline);
     }
 
     void ReadBattery(Hidpp hidpp)
@@ -2497,11 +2504,14 @@ class KeyboardPage : DevicePage
                 if (editsAtStart == edits) dirty = false;
             }
             // Not once another profile was picked: its keys are read next.
-            if (keys != null && running == keysSector) storedKeyActions = keys;
-            foreach (var pair in placedBodies) storedMacros[Macros.Key(keys[pair.Key])] = pair.Value;
-            if (keys != null && macroList != null) macroList.RememberPlaced(newOwners, keys);
-            if (keys != null && keyEditsAtStart == keyEdits) keyActions = Bindings.Copy(keys);
-            else if (keys != null && keyActions != null) TakePlaces(keysAtStart, keys);
+            if (keys != null && running == keysSector)
+            {
+                storedKeyActions = keys;
+                foreach (var pair in placedBodies) storedMacros[Macros.Key(keys[pair.Key])] = pair.Value;
+                if (macroList != null) macroList.RememberPlaced(newOwners, keys);
+                if (keyEditsAtStart == keyEdits) keyActions = Bindings.Copy(keys);
+                else if (keyActions != null) TakePlaces(keysAtStart, keys);
+            }
             if (savesMacros && macrosView.Visible) { macrosView.RefreshBind(); CountFree(); }
             RefreshControls();
             ShowStatus("Saved to the keyboard");
@@ -3120,7 +3130,7 @@ class KeyboardPage : DevicePage
             catch (HidppError) { }
             catch (TimeoutException) { }
             finally { watching = false; }
-        }, null, message => { });
+        }, null, message => { watching = false; });
     }
 
     void Idle()

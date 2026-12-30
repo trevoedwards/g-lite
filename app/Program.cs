@@ -35,7 +35,7 @@ class MainWindow : Form
     bool scanning, reading;
     DeviceWatcher watch;
     string watched = "";
-    DateTime batteriesRead;
+    DateTime batteriesRead, lastScan;
     readonly EmptyPage empty;
     readonly Label noneText, readyText;
     readonly DeviceList deviceList;
@@ -323,6 +323,7 @@ class MainWindow : Form
 
     void ShowSettings()
     {
+        ShowPage(null);
         runToggle.Checked = StartupOn();
         checkToggle.Checked = Updater.CheckForUpdates;
         autoToggle.Checked = Updater.Auto;
@@ -341,6 +342,7 @@ class MainWindow : Form
     void ShowLogs()
     {
         if (logsPage.Visible) return;
+        ShowPage(null);
         foreach (var page in pages.Values) page.Visible = false;
         empty.Visible = false;
         settingsPage.Visible = false;
@@ -354,6 +356,7 @@ class MainWindow : Form
 
     void ShowUpdatePage(bool fromSettings)
     {
+        ShowPage(null);
         foreach (var page in pages.Values) page.Visible = false;
         empty.Visible = false;
         settingsPage.Visible = false;
@@ -385,6 +388,14 @@ class MainWindow : Form
         return control;
     }
 
+    void SafeBeginInvoke(Action action)
+    {
+        if (!IsHandleCreated || IsDisposed) return;
+        try { BeginInvoke(action); }
+        catch (InvalidOperationException) { }
+        catch (ObjectDisposedException) { }
+    }
+
     public void Rescan()
     {
         if (scanning || !IsHandleCreated) return;
@@ -396,7 +407,7 @@ class MainWindow : Form
             List<FoundDevice> list;
             try { list = demo ? DemoDevices.Scan() : Devices.Scan(); }
             catch (Exception) { list = new List<FoundDevice>(); }
-            BeginInvoke((Action)(() => Apply(list)));
+            SafeBeginInvoke(() => Apply(list));
         });
     }
 
@@ -413,12 +424,12 @@ class MainWindow : Form
         Task.Run(() =>
         {
             var read = due.Select(device => new { device, now = Devices.ReadBattery(device) }).ToList();
-            BeginInvoke((Action)(() =>
+            SafeBeginInvoke(() =>
             {
                 reading = false;
                 foreach (var entry in read) if (entry.now != null) ShowBattery(entry.device, entry.now);
                 if (read.Any(entry => entry.now == null)) RescanSoon();
-            }));
+            });
         });
     }
 
@@ -466,7 +477,7 @@ class MainWindow : Form
         if (report.Length == A50XBaseStation.ReportLength && report[0] == 0x02 && report[1] == 0x0C)
         {
             if ((report[5] & 0x0F) != 0) return;
-            BeginInvoke((Action)(() =>
+            SafeBeginInvoke(() =>
             {
                 var device = found.FirstOrDefault(candidate => candidate.Path == path && candidate.IsA50X);
                 Control page;
@@ -481,7 +492,7 @@ class MainWindow : Form
         {
             var message = A30Dongle.Message(report);
             if (message == null) { A30Protocol.KeepUnread(report); return; }
-            BeginInvoke((Action)(() =>
+            SafeBeginInvoke(() =>
             {
                 var device = found.FirstOrDefault(candidate => candidate.Path == path && candidate.IsA30);
                 if (device == null) return;
@@ -498,17 +509,17 @@ class MainWindow : Form
             // A device that connects again may have been off too briefly for the scan to see it gone (a G515 turned off and on), so
             // its page sends again what it forgot.
             bool up = Devices.LinkUp(report);
-            BeginInvoke((Action)(() =>
+            SafeBeginInvoke(() =>
             {
                 LogLink(path, report[1], up);
                 if (up) Reconnected(path, report[1]);
-            }));
-            BeginInvoke((Action)RescanSoon);
+                RescanSoon();
+            });
             return;
         }
         // Events have software id 0; replies to G-Lite's own calls don't.
         if (report[0] != 0x11 || (report[3] & 0x0F) != 0) return;
-        BeginInvoke((Action)(() =>
+        SafeBeginInvoke(() =>
         {
             var device = found.FirstOrDefault(candidate => candidate.Path == path && candidate.Index == report[1] && !candidate.Asleep
                 && candidate.BatteryFeature != 0 && candidate.BatteryFeature == report[2]);
@@ -551,6 +562,7 @@ class MainWindow : Form
     void Apply(List<FoundDevice> list)
     {
         scanning = false;
+        lastScan = DateTime.UtcNow;
         scanButton.Text = "Scan devices";
         scanButton.Enabled = true;
         empty.Searching(false);
@@ -562,14 +574,17 @@ class MainWindow : Form
                     + (device.Asleep ? ", asleep" : ""));
         foreach (var device in found.Where(device => !keys.Contains(device.Key))) Log.Add(DeviceLabel(device), "lost", device.Link);
         found = list;
-        foreach (var stale in pages.Keys.Where(stale => !keys.Contains(stale)).ToList()) Remove(stale);
+        var staleKeys = pages.Keys.Where(stale => !keys.Contains(stale)).ToList();
+        foreach (var stale in staleKeys) Remove(stale, false);
+        if (staleKeys.Count > 0) Ui.Forget();
         int y = 0;
         var made = new List<DevicePage>();
-        foreach (var device in list)
+        for (int deviceIndex = 0; deviceIndex < list.Count; deviceIndex++)
         {
+            var device = list[deviceIndex];
             var type = PageFor(device);
             Control page;
-            if (pages.TryGetValue(device.Key, out page) && page.GetType() != type) { Remove(device.Key); page = null; }
+            if (pages.TryGetValue(device.Key, out page) && page.GetType() != type) { Remove(device.Key, true); page = null; }
             if (page == null)
             {
                 page = MakePage(device, type);
@@ -591,7 +606,7 @@ class MainWindow : Form
                 item.Click += (s, e) => Pick(key);
                 items[key] = item;
             }
-            item.TabIndex = list.IndexOf(device);
+            item.TabIndex = deviceIndex;
             item.Title = device.ShortName;
             item.Subtitle = device.Subtitle;
             item.Level = device.Level;
@@ -633,13 +648,13 @@ class MainWindow : Form
         return support.Make(found, demoDevice);
     }
 
-    void Remove(string key)
+    void Remove(string key, bool forget)
     {
         var page = pages[key];
         if (shown == page) { if (page is IPage) ((IPage)page).Hidden(); shown = null; }
         pages.Remove(key);
         page.Dispose();
-        Ui.Forget();
+        if (forget) Ui.Forget();
         DeviceListItem item;
         if (items.TryGetValue(key, out item)) { items.Remove(key); item.Dispose(); }
     }
@@ -675,11 +690,19 @@ class MainWindow : Form
         return true;
     }
 
+    [DllImport("user32.dll")] static extern bool DestroyIcon(IntPtr icon);
+
     public void RefreshIcons()
     {
         int bigPixels = S(32);
         RefreshTray();
-        if (bigPixels != bigSize) { bigSize = bigPixels; Icon = Logo.MakeIcon(bigPixels); }
+        if (bigPixels != bigSize)
+        {
+            bigSize = bigPixels;
+            var old = Icon;
+            Icon = Logo.MakeIcon(bigPixels);
+            if (old != null) { DestroyIcon(old.Handle); old.Dispose(); }
+        }
     }
 
     void RefreshTray()
@@ -830,7 +853,7 @@ class MainWindow : Form
             string version = null, error = null;
             if (demo) { Thread.Sleep(800); version = DemoVersion(); }
             else try { version = Updater.Latest(); } catch (Exception ex) { error = ex.Message; }
-            BeginInvoke((Action)(() => GotVersion(version, error, manual)));
+            SafeBeginInvoke(() => GotVersion(version, error, manual));
         });
     }
 
@@ -920,17 +943,17 @@ class MainWindow : Form
         {
             try
             {
-                Updater.Install(version, percent => BeginInvoke((Action)(() =>
+                Updater.Install(version, percent => SafeBeginInvoke(() =>
                 {
                     ShowRow(percent < 0 ? "Downloading…" : "Downloading " + percent + "%", "download", null);
                     updatePage.Progress(version, percent);
-                })));
-                BeginInvoke((Action)(() => Ready(version)));
+                }));
+                SafeBeginInvoke(() => Ready(version));
             }
             catch (Exception ex)
             {
                 Log.Add("", "error", "Update to " + version + " failed: " + ex.Message);
-                BeginInvoke((Action)(() => { ShowRow("Update failed", "download", null); updatePage.Failed(version, ex.Message); }));
+                SafeBeginInvoke(() => { ShowRow("Update failed", "download", null); updatePage.Failed(version, ex.Message); });
             }
         });
     }
@@ -1024,7 +1047,8 @@ class MainWindow : Form
         if (view != null && wantView) ShowView();
         Activate();
         Pick(selected);
-        Rescan();
+        if (lastScan == DateTime.MinValue || (DateTime.UtcNow - lastScan).TotalSeconds > 15 || (!demo && watch != null && watch.Ended)) Rescan();
+        else ReadBatteries();
     }
 
     void ToTray()
@@ -1039,7 +1063,9 @@ class MainWindow : Form
     // a keyboard's lighting) reaches the device: the tray's Quit didn't wait.
     void HandBack(int milliseconds)
     {
-        HidePanel();
+        Hide();
+        if (shown is IPage) ((IPage)shown).Hidden();
+        shown = null;
         foreach (var page in pages.Values.OfType<DevicePage>()) page.ToOnboard();
         WaitAll(milliseconds);
     }
@@ -1055,7 +1081,7 @@ class MainWindow : Form
         Hide();
         if (shown is IPage) ((IPage)shown).Hidden();
         shown = null;
-        BeginInvoke((Action)WindowHelpers.Trim);
+        SafeBeginInvoke(WindowHelpers.Trim);
     }
 
     [STAThread]

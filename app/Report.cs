@@ -345,7 +345,7 @@ static class Report
         var text = new StringBuilder();
         // The scan reads the A50 X's and the PRO X 2's battery, and the A30 sends its own; the other plain HID devices have none.
         WriteHeader(text, found, screen, () => found.Battery < 0 ? "–" : found.Battery + "%" + (found.Charging ? ", charging" : ""));
-        var pid = Regex.Match(found.Path ?? "", @"PID_([0-9A-F]{4})", RegexOptions.IgnoreCase).Groups[1].Value;
+        var pid = Regex.Match(found.Path ?? "", @"PID_([0-9A-F]{4})", RegexOptions.IgnoreCase).Groups[1].Value.ToUpperInvariant();
         foreach (var id in Devices.PlainIds(pid))
         {
             var name = Regex.Replace(id.Split('\\')[1], @"^VID_[0-9A-F]{4}&PID_[0-9A-F]{4}&?", "");

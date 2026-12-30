@@ -175,7 +175,10 @@ static class Updater
             .Skip(1)
             .Where(arg => arg != "--restart" && arg != "--tray")
             .Concat(new[] { "--restart" });
-        Process.Start(Exe, string.Join(" ", args));
+        var quoted = new string[args.Length];
+        for (int i = 0; i < args.Length; i++)
+            quoted[i] = args[i].Contains(" ") || args[i].Contains("\t") ? "\"" + args[i].Replace("\"", "\\\"") + "\"" : args[i];
+        Process.Start(Exe, string.Join(" ", quoted));
     }
 
     static void Elevated(string exe, byte[] exeBytes)
@@ -185,10 +188,19 @@ static class Updater
         try { process = Process.Start(new ProcessStartInfo(Temp, "--swap \"" + exe + "\"") { Verb = "runas", UseShellExecute = true }); }
         catch (System.ComponentModel.Win32Exception)
         {
+            try { if (File.Exists(Temp)) File.Delete(Temp); } catch { }
             throw new Exception("the update needs administrator rights, and they weren't given");
         }
-        process.WaitForExit();
-        if (process.ExitCode != 0) throw new Exception("couldn't replace " + exe);
+        if (process == null)
+        {
+            try { if (File.Exists(Temp)) File.Delete(Temp); } catch { }
+            throw new Exception("Windows didn't start the updater");
+        }
+        using (process)
+        {
+            process.WaitForExit();
+            if (process.ExitCode != 0) throw new Exception("couldn't replace " + exe);
+        }
     }
 
     public static int Swap(string exe)

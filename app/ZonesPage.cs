@@ -399,8 +399,8 @@ class ZonesPage : DevicePage
         if (picture != null || speakers != null)
         {
             // Stopped while the window is in the tray, which doesn't raise VisibleChanged here; shown again, it does.
-            frameTimer.Tick += (s, e) => { if (Visible) ShowFrame(); else frameTimer.Stop(); };
-            VisibleChanged += (s, e) => { if (Visible) frameTimer.Start(); };
+            frameTimer.Tick += (s, e) => { if (!Visible || !NeedsFrameTimer()) frameTimer.Stop(); else ShowFrame(); };
+            VisibleChanged += (s, e) => { if (Visible) { ShowFrame(); SyncFrameTimer(); } else frameTimer.Stop(); };
         }
         snapTimer.Tick += (s, e) => Snap();
 
@@ -819,9 +819,31 @@ class ZonesPage : DevicePage
         });
     }
 
+    bool NeedsFrameTimer()
+    {
+        if (current == null || screening) return false;
+        for (int i = 0; i < current.Length; i++)
+        {
+            var light = current[i];
+            if (light == null) return true;
+            if (light.Effect != 0x00 && light.Effect != 0x01) return true;
+        }
+        return false;
+    }
+
+    void SyncFrameTimer()
+    {
+        if (picture == null && speakers == null) return;
+        bool run = Visible && NeedsFrameTimer();
+        if (run && !frameTimer.Enabled) frameTimer.Start();
+        else if (!run && frameTimer.Enabled) frameTimer.Stop();
+    }
+
     void RefreshControls()
     {
         loading = true;
+        SyncFrameTimer();
+        if (Visible && !NeedsFrameTimer()) ShowFrame();
         var listed = zones;
         bool ready = listed != null && listed.Count > 0;
         var displayed = Displayed();
@@ -1055,11 +1077,11 @@ class ZonesPage : DevicePage
         if (screening) return;
         var listed = zones;
         int startedAt = ++sequence;
+        bool whole = wholeAgain;
+        wholeAgain = false;
         RunOnDevice(hidpp =>
         {
             if (startedAt != sequence || listed == null) return;
-            bool whole = wholeAgain;
-            wholeAgain = false;
             Apply(hidpp, listed, want, whole);
         }, () => { if (startedAt == sequence) ClearStatus(); });
     }

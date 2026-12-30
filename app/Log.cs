@@ -10,6 +10,9 @@ static class Log
     public static int Version;
     static readonly object gate = new object();
     const int Max = 512 * 1024;
+    static StreamWriter writer;
+    static string writerPath;
+    static long currentLength;
     // Read once: Write runs for every message sent.
     static bool on = ReadOn();
 
@@ -66,6 +69,17 @@ static class Log
         return Report.Reads.TryGetValue(id, out functions) && functions.Contains(fn);
     }
 
+    static void CloseWriter()
+    {
+        if (writer == null) return;
+        try { writer.Dispose(); }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+        writer = null;
+        writerPath = null;
+        currentLength = 0;
+    }
+
     static void Write(string who, string kind, string text, string result)
     {
         if (!on) return;
@@ -74,17 +88,33 @@ static class Log
         lock (gate)
             try
             {
-                var file = new FileInfo(File);
-                if (file.Exists && file.Length > Max)
+                if (writer != null && writerPath != File) CloseWriter();
+                if (writer == null)
                 {
-                    System.IO.File.Delete(Old);
-                    file.MoveTo(Old);
+                    var file = new FileInfo(File);
+                    currentLength = file.Exists ? file.Length : 0;
+                    var dir = Path.GetDirectoryName(File);
+                    if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                    writer = new StreamWriter(new FileStream(File, FileMode.Append, FileAccess.Write, FileShare.ReadWrite));
+                    writerPath = File;
                 }
-                System.IO.File.AppendAllText(File, line + "\r\n");
+                if (currentLength > Max)
+                {
+                    CloseWriter();
+                    System.IO.File.Delete(Old);
+                    new FileInfo(File).MoveTo(Old);
+                    writer = new StreamWriter(new FileStream(File, FileMode.Append, FileAccess.Write, FileShare.ReadWrite));
+                    writerPath = File;
+                    currentLength = 0;
+                }
+                string full = line + "\r\n";
+                writer.Write(full);
+                writer.Flush();
+                currentLength += System.Text.Encoding.UTF8.GetByteCount(full);
                 Version++;
             }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
+            catch (IOException) { CloseWriter(); }
+            catch (UnauthorizedAccessException) { CloseWriter(); }
     }
 
     static string OneLine(string text) { return (text ?? "").Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' '); }
@@ -93,9 +123,12 @@ static class Log
     {
         string[] raw = new string[0];
         lock (gate)
+        {
+            CloseWriter();
             try { if (System.IO.File.Exists(File)) raw = System.IO.File.ReadAllLines(File); }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
+        }
         var list = new List<Line>();
         foreach (var row in raw)
         {
@@ -108,8 +141,12 @@ static class Log
 
     public static long Size()
     {
-        try { var file = new FileInfo(File); return file.Exists ? file.Length : 0; }
-        catch (Exception) { return 0; }
+        lock (gate)
+        {
+            if (writer != null && writerPath == File) return currentLength;
+            try { var file = new FileInfo(File); return file.Exists ? file.Length : 0; }
+            catch (Exception) { return 0; }
+        }
     }
 
     public static void Clear()
@@ -117,6 +154,7 @@ static class Log
         lock (gate)
             try
             {
+                CloseWriter();
                 System.IO.File.Delete(File);
                 System.IO.File.Delete(Old);
                 Version++;

@@ -106,18 +106,25 @@ class KeyField
         return values.Select(value => (value - low) / range).ToArray();
     }
 
+    readonly Dictionary<int, float[]> alongCache = new Dictionary<int, float[]>();
+    readonly Dictionary<long, int[]> laneCache = new Dictionary<long, int[]>();
+
     // Each key's place along a direction (LiveEffects.Directions), from the edge the effect starts at (0) to the other (1).
     public float[] Along(int direction)
     {
+        float[] cached;
+        if (alongCache.TryGetValue(direction, out cached)) return cached;
         switch (direction)
         {
-            case 7: return Y.Select(y => 1 - y).ToArray();
-            case 2: return Y;
-            case 6: return X.Select(x => 1 - x).ToArray();
-            case 3: return X.Select(x => Math.Abs(x - 0.5f) * 2).ToArray();
-            case 8: return X.Select(x => 1 - Math.Abs(x - 0.5f) * 2).ToArray();
-            default: return X;
+            case 7: cached = Y.Select(y => 1 - y).ToArray(); break;
+            case 2: cached = Y; break;
+            case 6: cached = X.Select(x => 1 - x).ToArray(); break;
+            case 3: cached = X.Select(x => Math.Abs(x - 0.5f) * 2).ToArray(); break;
+            case 8: cached = X.Select(x => 1 - Math.Abs(x - 0.5f) * 2).ToArray(); break;
+            default: cached = X; break;
         }
+        alongCache[direction] = cached;
+        return cached;
     }
 
     // Along the rows: left, right, centre out and centre in.
@@ -126,7 +133,12 @@ class KeyField
     // Each key's lane across the direction, out of `count`: columns going up or down, rows going sideways.
     public int[] Lanes(int direction, int count)
     {
-        return (Sideways(direction) ? Y : X).Select(across => Math.Min(count - 1, (int)(across * count))).ToArray();
+        long key = ((long)direction << 32) | (uint)count;
+        int[] cached;
+        if (laneCache.TryGetValue(key, out cached)) return cached;
+        cached = (Sideways(direction) ? Y : X).Select(across => Math.Min(count - 1, (int)(across * count))).ToArray();
+        laneCache[key] = cached;
+        return cached;
     }
 }
 
@@ -203,7 +215,13 @@ class Echo : LiveEffect
             if (index >= 0) pressedAt[index] = seconds;
         }
         double fade = Period / 1000.0, reach = Level * 4;
-        foreach (var gone in pressedAt.Where(pair => seconds - pair.Value >= fade).Select(pair => pair.Key).ToList()) pressedAt.Remove(gone);
+        if (pressedAt.Count > 0)
+        {
+            List<int> expired = null;
+            foreach (var pair in pressedAt)
+                if (seconds - pair.Value >= fade) (expired ?? (expired = new List<int>())).Add(pair.Key);
+            if (expired != null) foreach (int gone in expired) pressedAt.Remove(gone);
+        }
         for (int i = 0; i < field.Count; i++)
         {
             double level = 0;
@@ -399,11 +417,14 @@ class KeyPresses : IDisposable
     {
         lock (usages)
         {
+            if (usages.Count == 0) return EmptyUsages;
             var taken = usages.ToList();
             usages.Clear();
             return taken;
         }
     }
+
+    static readonly List<int> EmptyUsages = new List<int>(0);
 
     public void Dispose()
     {
@@ -493,32 +514,46 @@ class AudioLoopback : IDisposable
 
     public AudioLoopback()
     {
-        var enumerator = (IMMDeviceEnumerator)new DeviceEnumerator();
-        IMMDevice device;
-        Check(enumerator.GetDefaultAudioEndpoint(Render, Multimedia, out device));
-        var clientId = typeof(IAudioClient).GUID;
-        object instance;
-        Check(device.Activate(ref clientId, AllContexts, IntPtr.Zero, out instance));
-        client = (IAudioClient)instance;
-        IntPtr format;
-        Check(client.GetMixFormat(out format));
+        IMMDeviceEnumerator enumerator = null;
+        IMMDevice device = null;
         try
         {
-            // WAVEFORMATEX: tag, channels, rate, then the bits at 14; an extensible one has its subformat's first 4 bytes at 24
-            // (3 for float, 1 for PCM).
-            int tag = Marshal.ReadInt16(format, 0) & 0xFFFF;
-            channels = Marshal.ReadInt16(format, 2);
-            rate = Marshal.ReadInt32(format, 4);
-            bits = Marshal.ReadInt16(format, 14);
-            floating = bits == 32 && (tag == 3 || (tag == 0xFFFE && Marshal.ReadInt32(format, 24) == 3));
-            Check(client.Initialize(0, Loopback, 2000000, 0, format, IntPtr.Zero));
+            enumerator = (IMMDeviceEnumerator)new DeviceEnumerator();
+            Check(enumerator.GetDefaultAudioEndpoint(Render, Multimedia, out device));
+            var clientId = typeof(IAudioClient).GUID;
+            object instance;
+            Check(device.Activate(ref clientId, AllContexts, IntPtr.Zero, out instance));
+            client = (IAudioClient)instance;
+            IntPtr format;
+            Check(client.GetMixFormat(out format));
+            try
+            {
+                // WAVEFORMATEX: tag, channels, rate, then the bits at 14; an extensible one has its subformat's first 4 bytes at 24
+                // (3 for float, 1 for PCM).
+                int tag = Marshal.ReadInt16(format, 0) & 0xFFFF;
+                channels = Marshal.ReadInt16(format, 2);
+                rate = Marshal.ReadInt32(format, 4);
+                bits = Marshal.ReadInt16(format, 14);
+                floating = bits == 32 && (tag == 3 || (tag == 0xFFFE && Marshal.ReadInt32(format, 24) == 3));
+                Check(client.Initialize(0, Loopback, 2000000, 0, format, IntPtr.Zero));
+            }
+            finally { Marshal.FreeCoTaskMem(format); }
+            var captureId = typeof(IAudioCaptureClient).GUID;
+            object service;
+            Check(client.GetService(ref captureId, out service));
+            capture = (IAudioCaptureClient)service;
+            Check(client.Start());
         }
-        finally { Marshal.FreeCoTaskMem(format); }
-        var captureId = typeof(IAudioCaptureClient).GUID;
-        object service;
-        Check(client.GetService(ref captureId, out service));
-        capture = (IAudioCaptureClient)service;
-        Check(client.Start());
+        catch
+        {
+            Dispose();
+            throw;
+        }
+        finally
+        {
+            if (device != null) try { Marshal.ReleaseComObject(device); } catch (Exception) { }
+            if (enumerator != null) try { Marshal.ReleaseComObject(enumerator); } catch (Exception) { }
+        }
     }
 
     static void Check(int result) { if (result < 0) Marshal.ThrowExceptionForHR(result); }
@@ -553,18 +588,28 @@ class AudioLoopback : IDisposable
         }
     }
 
+    static readonly double[] HannWindow = BuildHann();
+    readonly double[] fftReal = new double[Size], fftImaginary = new double[Size];
+    double[] bandBuffer;
+
+    static double[] BuildHann()
+    {
+        var window = new double[Size];
+        for (int i = 0; i < Size; i++) window[i] = 0.5 - 0.5 * Math.Cos(2 * Math.PI * i / (Size - 1));
+        return window;
+    }
+
     // Levels from 0 to 1, log spaced from 40 Hz to 16 kHz, over the last 1024 samples; null when the device went away.
     public double[] Bands(int count)
     {
-        if (!Read()) return null;
+        if (rate <= 0 || !Read()) return null;
         // Loopback sends no packets at all while nothing plays, which would leave the last sound in the ring.
         if (Environment.TickCount - lastPacket > 150) Array.Clear(ring, 0, ring.Length);
-        var real = new double[Size];
-        var imaginary = new double[Size];
+        Array.Clear(fftImaginary, 0, Size);
         for (int i = 0; i < Size; i++)
-            real[i] = ring[(ringAt - Size + i + ring.Length) % ring.Length] * (0.5 - 0.5 * Math.Cos(2 * Math.PI * i / (Size - 1)));
-        Fourier(real, imaginary);
-        var bands = new double[count];
+            fftReal[i] = ring[(ringAt - Size + i + ring.Length) % ring.Length] * HannWindow[i];
+        Fourier(fftReal, fftImaginary);
+        if (bandBuffer == null || bandBuffer.Length != count) bandBuffer = new double[count];
         double low = 40, high = Math.Min(16000, rate / 2.0);
         for (int band = 0; band < count; band++)
         {
@@ -572,12 +617,17 @@ class AudioLoopback : IDisposable
             int first = Math.Max(1, (int)(from * Size / rate)), last = Math.Max(first, (int)(to * Size / rate));
             double peak = 0;
             for (int bin = first; bin <= last && bin < Size / 2; bin++)
-                peak = Math.Max(peak, Math.Sqrt(real[bin] * real[bin] + imaginary[bin] * imaginary[bin]));
+            {
+                double re = fftReal[bin], im = fftImaginary[bin];
+                double mag = re * re + im * im;
+                if (mag > peak) peak = mag;
+            }
+            peak = Math.Sqrt(peak);
             // A full-scale sine through the Hann window peaks at a quarter of the size.
             double decibels = 20 * Math.Log10(peak / (Size / 4.0) + 1e-9);
-            bands[band] = Math.Max(0, Math.Min(1, (decibels + 60) / 54));
+            bandBuffer[band] = Math.Max(0, Math.Min(1, (decibels + 60) / 54));
         }
-        return bands;
+        return bandBuffer;
     }
 
     // In-place radix-2 FFT.
@@ -618,7 +668,8 @@ class AudioLoopback : IDisposable
 
     public void Dispose()
     {
-        try { client.Stop(); } catch (Exception) { }
-        try { Marshal.ReleaseComObject(capture); Marshal.ReleaseComObject(client); } catch (Exception) { }
+        if (client != null) try { client.Stop(); } catch (Exception) { }
+        if (capture != null) try { Marshal.ReleaseComObject(capture); } catch (Exception) { }
+        if (client != null) try { Marshal.ReleaseComObject(client); } catch (Exception) { }
     }
 }

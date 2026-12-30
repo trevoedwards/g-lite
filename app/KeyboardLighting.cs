@@ -330,14 +330,24 @@ static class G515Profile
         return merged;
     }
 
+    static readonly uint[] CrcTable = BuildCrcTable();
+
+    static uint[] BuildCrcTable()
+    {
+        var table = new uint[256];
+        for (uint i = 0; i < 256; i++)
+        {
+            uint crc = i;
+            for (int bit = 0; bit < 8; bit++) crc = (crc >> 1) ^ (0xEDB88320 & (uint)-(int)(crc & 1));
+            table[i] = crc;
+        }
+        return table;
+    }
+
     public static uint Crc32(byte[] data)
     {
         uint crc = 0xFFFFFFFF;
-        foreach (var value in data)
-        {
-            crc ^= value;
-            for (int bit = 0; bit < 8; bit++) crc = (crc >> 1) ^ (0xEDB88320 & (uint)-(int)(crc & 1));
-        }
+        for (int i = 0; i < data.Length; i++) crc = (crc >> 8) ^ CrcTable[(crc ^ data[i]) & 0xFF];
         return ~crc;
     }
 
@@ -476,7 +486,12 @@ static class G515Profile
                 if (index >= 0) known[lighting.Effect] = index;
             }
         if (index < 0) throw new NotSupportedException("Effect not supported by this keyboard");
-        hidpp.Call(feature, 1, new byte[] { 0, (byte)index }.Concat(Encode(lighting, level)).Concat(new byte[] { 0x01 }).ToArray());
+        var parameters = new byte[13];
+        parameters[0] = 0;
+        parameters[1] = (byte)index;
+        Array.Copy(Encode(lighting, level), 0, parameters, 2, 10);
+        parameters[12] = 0x01;
+        hidpp.Call(feature, 1, parameters);
     }
 
     public static void Store(Hidpp hidpp, Lighting lighting) { Store(hidpp, Snapshot(hidpp), lighting); }

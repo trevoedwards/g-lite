@@ -294,11 +294,23 @@ static class HeadsetProtocol
             {
                 var reply = hidpp.Call(feature, 0x0E, (byte)zone, 0, 0);
                 var listed = zones[zone].Where(effect => effect.Key != ZoneLighting.Place && effect.Value == reply[1]).ToList();
-                if (listed.Count == 0) continue;
+                if (listed.Count == 0 || listed[0].Key > 0xFF) continue;
                 var record = new byte[11];
                 record[0] = (byte)listed[0].Key;
                 Array.Copy(reply, 2, record, 1, 10);
-                lights[zone] = MouseProtocol.Decode(record);
+                if (record[0] == 0x04)
+                {
+                    var wave = ZoneLighting.EffectById(0x04);
+                    int period = record[7] | record[10] << 8;
+                    lights[zone] = new MouseLight
+                    {
+                        Effect = 0x04,
+                        Period = Math.Max(wave.MinPeriod, Math.Min(wave.MaxPeriod, period == 0 ? wave.DefaultPeriod : period)),
+                        Direction = record[8],
+                        Bright = record[9] == 0 ? 100 : Math.Min(100, (int)record[9])
+                    };
+                }
+                else lights[zone] = MouseProtocol.Decode(record);
             }
             catch (HidppError) { }
             catch (TimeoutException) { break; }

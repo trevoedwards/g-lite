@@ -28,7 +28,17 @@ static class Ui
     public static Action<ContextMenuStrip> Popped;
     static readonly List<KeyValuePair<Control, Action>> styles = new List<KeyValuePair<Control, Action>>();
     static readonly List<Tuple<Control, float, string>> fonts = new List<Tuple<Control, float, string>>();
-    static readonly Dictionary<string, Font> cache = new Dictionary<string, Font>();
+    struct FontKey : IEquatable<FontKey>
+    {
+        public readonly float Points, Scale;
+        public readonly string Face;
+        public FontKey(float points, string face, float scale) { Points = points; Face = face; Scale = scale; }
+        public bool Equals(FontKey other) { return Points == other.Points && Scale == other.Scale && Face == other.Face; }
+        public override bool Equals(object other) { return other is FontKey && Equals((FontKey)other); }
+        public override int GetHashCode() { return (Points.GetHashCode() * 397 ^ Scale.GetHashCode()) * 397 ^ (Face == null ? 0 : Face.GetHashCode()); }
+    }
+
+    static readonly Dictionary<FontKey, Font> cache = new Dictionary<FontKey, Font>();
     public static readonly ToolStripRenderer Menus = new MenuRenderer();
 
     public static T Style<T>(T control, Action apply) where T : Control
@@ -58,7 +68,7 @@ static class Ui
 
     public static Font Get(float points, string face)
     {
-        var key = points + "|" + face + "|" + DpiScale;
+        var key = new FontKey(points, face, DpiScale);
         Font font;
         if (!cache.TryGetValue(key, out font)) cache[key] = font = WindowHelpers.PixelFont(points, DpiScale, face);
         return font;
@@ -264,10 +274,10 @@ static class Ui
         graphics.PixelOffsetMode = PixelOffsetMode.Half;
         using (var path = Round(bounds, radius))
         using (var brush = new SolidBrush(fill))
-        using (var pen = new Pen(edge))
         {
             graphics.FillPath(brush, path);
-            if (edge != fill) graphics.DrawPath(pen, path);
+            if (edge != fill)
+                using (var pen = new Pen(edge)) graphics.DrawPath(pen, path);
         }
         graphics.PixelOffsetMode = offset;
     }

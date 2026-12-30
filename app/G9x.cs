@@ -516,8 +516,12 @@ static class G9xRegisters
         if (want.Rate > 0) page[model.ReportIntervalAt] = (byte)(1000 / want.Rate);
         if (want.Light != null && model.Light)
         {
-            var color = want.Light.Effect == 0x01 ? MouseProtocol.Encode(want.Light) : new byte[3];
-            Array.Copy(color, 0, page, ColorAt, 3);
+            var oldLight = Light(new[] { old[ColorAt], old[ColorAt + 1], old[ColorAt + 2] });
+            if (!want.Light.Same(oldLight))
+            {
+                var color = want.Light.Effect == 0x01 ? MouseProtocol.Encode(want.Light) : new byte[3];
+                Array.Copy(color, 0, page, ColorAt, 3);
+            }
         }
         if (want.Buttons != null)
             for (int i = 0; i < Math.Min(model.ButtonCount, want.Buttons.Length); i++)
@@ -563,7 +567,7 @@ static class G9xRegisters
                 bool wasEmpty = previous != null && previous.Length == PageSize && previous.All(value => value == 0xFF);
                 if (!wasEmpty && (previous == null || previous.Length != PageSize || !Valid(previous)))
                     throw new RefusedException("no good copy to put back");
-                WritePage(device, pageNumber, previous, () => { });
+                if (!wasEmpty) WritePage(device, pageNumber, previous, () => { });
                 device.Register(0x80, 0x0F, 0x00, state.Current[0]);
             }
             catch (Exception)

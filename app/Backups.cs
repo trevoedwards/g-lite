@@ -34,13 +34,35 @@ static class Backups
 
     public static string Folder(string device) { return Path.Combine(Root, device); }
 
-    static string Hex(byte[] bytes) { return bytes == null ? "" : string.Concat(bytes.Select(value => value.ToString("x2"))); }
+    static string Hex(byte[] bytes)
+    {
+        if (bytes == null) return "";
+        var chars = new char[bytes.Length * 2];
+        const string digits = "0123456789abcdef";
+        for (int i = 0; i < bytes.Length; i++)
+        {
+            byte value = bytes[i];
+            chars[i * 2] = digits[value >> 4];
+            chars[i * 2 + 1] = digits[value & 0x0F];
+        }
+        return new string(chars);
+    }
+
+    static int HexValue(char character)
+    {
+        if (character >= '0' && character <= '9') return character - '0';
+        if (character >= 'a' && character <= 'f') return character - 'a' + 10;
+        if (character >= 'A' && character <= 'F') return character - 'A' + 10;
+        throw new FormatException("Invalid hex character: " + character);
+    }
 
     public static byte[] Bytes(string hex)
     {
-        return hex == ""
-            ? null
-            : Enumerable.Range(0, hex.Length / 2).Select(i => Convert.ToByte(hex.Substring(i * 2, 2), 16)).ToArray();
+        if (hex == "") return null;
+        var bytes = new byte[hex.Length / 2];
+        for (int i = 0; i < bytes.Length; i++)
+            bytes[i] = (byte)(HexValue(hex[i * 2]) << 4 | HexValue(hex[i * 2 + 1]));
+        return bytes;
     }
 
     static bool Same(byte[] first, byte[] second) { return first == null ? second == null : second != null && first.SequenceEqual(second); }
@@ -61,22 +83,67 @@ static class Backups
 
     public static void Save(string device, G515Profile.Files files, string who = null) { Save(device, FromFiles(files), who); }
 
+    static bool ParseFileName(string file, out DateTime when, out bool first)
+    {
+        var name = Path.GetFileNameWithoutExtension(file);
+        first = name.StartsWith("first-");
+        if (first) name = name.Substring(6);
+        return DateTime.TryParseExact(name, Utc, CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out when)
+            || DateTime.TryParseExact(name, Stamp, CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeLocal | DateTimeStyles.AdjustToUniversal, out when);
+    }
+
+    static Dictionary<string, byte[]> ReadData(string file)
+    {
+        return File.ReadAllLines(file)
+            .Where(line => line.Length > 4 && line[4] == '=')
+            .ToDictionary(line => line.Substring(0, 4), line => Bytes(line.Substring(5).Trim()));
+    }
+
+    class FileMeta { public string File; public DateTime When; public bool First; }
+
+    static List<FileMeta> ListMeta(string device)
+    {
+        var entries = new List<FileMeta>();
+        string[] files;
+        try { files = Directory.GetFiles(Folder(device), "*.txt"); }
+        catch (Exception) { return entries; }
+        foreach (var file in files)
+        {
+            DateTime when;
+            bool first;
+            if (ParseFileName(file, out when, out first))
+                entries.Add(new FileMeta { File = file, When = when, First = first });
+        }
+        return entries.OrderByDescending(entry => entry.When).ToList();
+    }
+
     public static void Save(string device, Dictionary<string, byte[]> data, string who = null)
     {
         try
         {
-            var list = List(device);
-            if (list.Count > 0 && Same(list[0].Data, data)) return;
+            var meta = ListMeta(device);
+            if (meta.Count > 0)
+            {
+                try
+                {
+                    if (Same(ReadData(meta[0].File), data)) return;
+                }
+                catch (Exception) { }
+            }
             var dir = Folder(device);
             Directory.CreateDirectory(dir);
             var now = DateTime.UtcNow;
             var when = new DateTime(now.Ticks - now.Ticks % TimeSpan.TicksPerMillisecond, DateTimeKind.Utc);
             // Two backups in the same millisecond would share a name (the second replacing the first) or a time (sorting them at random).
-            while (list.Any(entry => entry.When == when)) when = when.AddMilliseconds(1);
-            var name = (list.Count == 0 ? "first-" : "") + when.ToString(Utc, CultureInfo.InvariantCulture) + ".txt";
-            File.WriteAllLines(Path.Combine(dir, name), data.Select(pair => pair.Key + "=" + Hex(pair.Value)));
+            while (meta.Any(entry => entry.When == when)) when = when.AddMilliseconds(1);
+            var name = (meta.Count == 0 ? "first-" : "") + when.ToString(Utc, CultureInfo.InvariantCulture) + ".txt";
+            var path = Path.Combine(dir, name);
+            File.WriteAllLines(path, data.Select(pair => pair.Key + "=" + Hex(pair.Value)));
             if (who != null) Log.Add(who, "backup", data.Count == 1 ? "sector " + data.Keys.First() : data.Count + " files");
-            foreach (var old in List(device).Where(entry => !entry.First).Skip(Keep)) File.Delete(old.File);
+            if (meta.Count > 0)
+                foreach (var old in meta.Where(entry => !entry.First).Skip(Keep - 1)) File.Delete(old.File);
         }
         catch (Exception ex)
         {
@@ -89,34 +156,17 @@ static class Backups
     public static List<Entry> List(string device)
     {
         var entries = new List<Entry>();
-        string[] files;
-        try { files = Directory.GetFiles(Folder(device), "*.txt"); }
-        catch (Exception) { return entries; }
-        foreach (var file in files)
+        foreach (var meta in ListMeta(device))
         {
-            var name = Path.GetFileNameWithoutExtension(file);
-            bool first = name.StartsWith("first-");
-            if (first) name = name.Substring(6);
-            DateTime when;
-            if (!DateTime.TryParseExact(name, Utc, CultureInfo.InvariantCulture,
-                    DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out when)
-                && !DateTime.TryParseExact(name, Stamp, CultureInfo.InvariantCulture,
-                    DateTimeStyles.AssumeLocal | DateTimeStyles.AdjustToUniversal, out when))
-                continue;
-            try
-            {
-                var data = File.ReadAllLines(file)
-                    .Where(line => line.Length > 4 && line[4] == '=')
-                    .ToDictionary(line => line.Substring(0, 4), line => Bytes(line.Substring(5).Trim()));
-                entries.Add(new Entry { File = file, When = when, First = first, Data = data });
-            }
+            try { entries.Add(new Entry { File = meta.File, When = meta.When, First = meta.First, Data = ReadData(meta.File) }); }
             catch (Exception) { }
         }
-        return entries.OrderByDescending(entry => entry.When).ToList();
+        return entries;
     }
 
     public static void Move(string from, string to)
     {
+        if (string.Equals(from, to, StringComparison.OrdinalIgnoreCase)) return;
         try
         {
             if (!Directory.Exists(Folder(from))) return;

@@ -291,16 +291,16 @@ static class A30Protocol
     {
         var written = new HashSet<int>();
         if (sent.Volume != -1 && want.Volume >= 0 && want.Volume != sent.Volume) { Set(hidpp, Volume, (byte)want.Volume); written.Add(Volume); }
-        if (sent.Mix >= 0 && want.Mix != sent.Mix) { Set(hidpp, Mix, (byte)want.Mix); written.Add(Mix); }
+        if (sent.Mix >= 0 && want.Mix >= 0 && want.Mix != sent.Mix) { Set(hidpp, Mix, (byte)want.Mix); written.Add(Mix); }
         for (int microphone = 0; microphone < 2; microphone++)
         {
-            if (sent.Sidetone[microphone] >= 0 && (want.Sidetone[microphone] != sent.Sidetone[microphone]
+            if (sent.Sidetone[microphone] >= 0 && want.Sidetone[microphone] >= 0 && (want.Sidetone[microphone] != sent.Sidetone[microphone]
                 || preset != null && preset.Sidetone[microphone] >= 0))
             {
                 Set(hidpp, Sidetone, (byte)microphone, (byte)want.Sidetone[microphone]);
                 written.Add(Sidetone);
             }
-            if (sent.NoiseGate[microphone] >= 0 && (want.NoiseGate[microphone] != sent.NoiseGate[microphone]
+            if (sent.NoiseGate[microphone] >= 0 && want.NoiseGate[microphone] >= 0 && (want.NoiseGate[microphone] != sent.NoiseGate[microphone]
                 || preset != null && preset.NoiseGate[microphone] >= 0))
             {
                 Set(hidpp, NoiseGate, (byte)microphone, (byte)want.NoiseGate[microphone]);

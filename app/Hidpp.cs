@@ -31,11 +31,13 @@ class Hidpp : IDisposable
     byte[] longBuffer = new byte[20], shortBuffer = new byte[7];
     Task<int> pending, shortPending;
     Dictionary<int, byte> features = new Dictionary<int, byte>();
+    readonly int[] featureIds = new int[256];
     readonly HashSet<int> hiddenFeatures = new HashSet<int>();
     public string DeviceLabel;
     public static Action<string> Tap;
     readonly string path;
-    int featureLength;
+    int featureLength, outputLength;
+    SafeFileHandle syncHandle;
 
     [DllImport("hid.dll", SetLastError = true)] static extern bool HidD_GetFeature(SafeFileHandle handle, byte[] buffer, int length);
     [DllImport("hid.dll", SetLastError = true)] static extern bool HidD_SetFeature(SafeFileHandle handle, byte[] buffer, int length);
@@ -55,7 +57,7 @@ class Hidpp : IDisposable
     void Record(byte featureIndex, int fn, byte[] parameters)
     {
         if (Tap == null || featureIndex == 0) return;
-        int id = features.Where(pair => pair.Value == featureIndex).Select(pair => pair.Key).FirstOrDefault();
+        int id = featureIds[featureIndex];
         Tap((id != 0 ? id.ToString("X4") : "index " + featureIndex.ToString("X2")) + " fn" + fn.ToString("X") + Bytes(parameters, 16));
     }
 
@@ -81,7 +83,27 @@ class Hidpp : IDisposable
         if (!handle.IsInvalid) shortStream = new FileStream(handle, FileAccess.ReadWrite, 1, true);
     }
 
-    public virtual void Dispose() { longStream.Dispose(); if (shortStream != null) shortStream.Dispose(); }
+    public virtual void Dispose()
+    {
+        CloseSyncHandle();
+        if (longStream != null) longStream.Dispose();
+        if (shortStream != null) shortStream.Dispose();
+    }
+
+    SafeFileHandle OpenSyncHandle()
+    {
+        if (syncHandle != null && !syncHandle.IsInvalid && !syncHandle.IsClosed) return syncHandle;
+        CloseSyncHandle();
+        syncHandle = CreateFile(path, 0xC0000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
+        return syncHandle;
+    }
+
+    void CloseSyncHandle()
+    {
+        if (syncHandle == null) return;
+        syncHandle.Dispose();
+        syncHandle = null;
+    }
 
     public byte[] Register(byte subId, byte register, params byte[] parameters)
     {
@@ -182,17 +204,31 @@ class Hidpp : IDisposable
         var done = which == 0 ? pending : shortPending;
         if (which == 0) pending = null; else shortPending = null;
         CheckRead(done);
-        if (which == 0) return (byte[])longBuffer.Clone();
         var reply = new byte[20];
-        Array.Copy(shortBuffer, reply, 7);
+        if (which == 0)
+        {
+            int count = Math.Min(20, Math.Max(0, pendingResult(done)));
+            Buffer.BlockCopy(longBuffer, 0, reply, 0, count);
+        }
+        else
+        {
+            int count = Math.Min(7, Math.Max(0, pendingResult(done)));
+            Buffer.BlockCopy(shortBuffer, 0, reply, 0, count);
+        }
         return reply;
+    }
+
+    static int pendingResult(Task done)
+    {
+        var task = done as Task<int>;
+        return task != null ? task.Result : 0;
     }
 
     public byte[] Call(byte featureIndex, int fn, params byte[] parameters)
     {
         Record(featureIndex, fn, parameters);
         if (DeviceLabel == null || featureIndex == 0) return SendRetryingBusy(featureIndex, fn, parameters);
-        int id = features.Where(pair => pair.Value == featureIndex).Select(pair => pair.Key).FirstOrDefault();
+        int id = featureIds[featureIndex];
         bool read = Log.Reads(id, fn);
         try
         {
@@ -229,8 +265,7 @@ class Hidpp : IDisposable
         Record(featureIndex, fn, parameters);
         Write(featureIndex, fn, parameters);
         if (DeviceLabel != null)
-            Log.Sent(DeviceLabel, features.Where(pair => pair.Value == featureIndex).Select(pair => pair.Key).FirstOrDefault(),
-                fn, parameters, "sent");
+            Log.Sent(DeviceLabel, featureIds[featureIndex], fn, parameters, "sent");
     }
 
     // For a stream of calls whose replies aren't waited for (0x8080's key colours): tapped for traces, kept out of the log. A later
@@ -266,7 +301,12 @@ class Hidpp : IDisposable
             if (reply[1] != DeviceIndex && !(Direct && reply[1] == 0x00)) continue;
             if (reply[2] == 0xFF && reply[3] == featureIndex && reply[4] == message[3])
                 throw new HidppError(reply[5], string.Format("HID++ error 0x{0:x2} (feature {1}, fn {2})", reply[5], featureIndex, fn));
-            if (reply[2] == featureIndex && reply[3] == message[3]) return reply.Skip(4).ToArray();
+            if (reply[2] == featureIndex && reply[3] == message[3])
+            {
+                var tail = new byte[reply.Length - 4];
+                Buffer.BlockCopy(reply, 4, tail, 0, tail.Length);
+                return tail;
+            }
         }
     }
 
@@ -274,11 +314,14 @@ class Hidpp : IDisposable
     {
         if (pending == null) pending = longStream.ReadAsync(longBuffer, 0, 20);
         var milliseconds = (int)(deadline - DateTime.UtcNow).TotalMilliseconds;
-        if (milliseconds <= 0 || Task.WaitAny(new Task[] { pending }, milliseconds) < 0) return null;
+        if (milliseconds <= 0 || !pending.Wait(milliseconds)) return null;
         var done = pending;
         pending = null;
         CheckRead(done);
-        return (byte[])longBuffer.Clone();
+        var reply = new byte[20];
+        int count = Math.Min(20, Math.Max(0, done.Result));
+        Buffer.BlockCopy(longBuffer, 0, reply, 0, count);
+        return reply;
     }
 
     // Feature reports, for the devices that don't speak HID++ (the G510). Each call opens the collection without overlapped I/O,
@@ -309,26 +352,28 @@ class Hidpp : IDisposable
 
     protected virtual byte[] ReadFeature(byte id)
     {
-        using (var handle = CreateFile(path, 0xC0000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero))
+        var handle = OpenSyncHandle();
+        var buffer = new byte[handle.IsInvalid ? 1 : FeatureLength(handle)];
+        buffer[0] = id;
+        if (handle.IsInvalid || !HidD_GetFeature(handle, buffer, buffer.Length))
         {
-            var buffer = new byte[FeatureLength(handle)];
-            buffer[0] = id;
-            if (handle.IsInvalid || !HidD_GetFeature(handle, buffer, buffer.Length))
-                throw new IOException(
-                    "Couldn't read feature report " + id.ToString("X2") + " (error " + Marshal.GetLastWin32Error() + ")");
-            return buffer;
+            int error = Marshal.GetLastWin32Error();
+            CloseSyncHandle();
+            throw new IOException("Couldn't read feature report " + id.ToString("X2") + " (error " + error + ")");
         }
+        return buffer;
     }
 
     protected virtual void WriteFeature(byte[] report)
     {
-        using (var handle = CreateFile(path, 0xC0000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero))
+        var handle = OpenSyncHandle();
+        var buffer = new byte[Math.Max(report.Length, handle.IsInvalid ? 1 : FeatureLength(handle))];
+        Array.Copy(report, buffer, report.Length);
+        if (handle.IsInvalid || !HidD_SetFeature(handle, buffer, buffer.Length))
         {
-            var buffer = new byte[Math.Max(report.Length, FeatureLength(handle))];
-            Array.Copy(report, buffer, report.Length);
-            if (handle.IsInvalid || !HidD_SetFeature(handle, buffer, buffer.Length))
-                throw new IOException(
-                    "Couldn't set feature report " + report[0].ToString("X2") + " (error " + Marshal.GetLastWin32Error() + ")");
+            int error = Marshal.GetLastWin32Error();
+            CloseSyncHandle();
+            throw new IOException("Couldn't set feature report " + report[0].ToString("X2") + " (error " + error + ")");
         }
     }
 
@@ -341,14 +386,16 @@ class Hidpp : IDisposable
 
     protected virtual byte[] ReadInput(byte id)
     {
-        using (var handle = CreateFile(path, 0xC0000000, 3, IntPtr.Zero, 3, 0, IntPtr.Zero))
+        var handle = OpenSyncHandle();
+        var buffer = new byte[handle.IsInvalid ? 1 : InputLength(handle)];
+        buffer[0] = id;
+        if (handle.IsInvalid || !HidD_GetInputReport(handle, buffer, buffer.Length))
         {
-            var buffer = new byte[handle.IsInvalid ? 1 : InputLength(handle)];
-            buffer[0] = id;
-            if (handle.IsInvalid || !HidD_GetInputReport(handle, buffer, buffer.Length))
-                throw new IOException("Couldn't read input report " + id.ToString("X2") + " (error " + Marshal.GetLastWin32Error() + ")");
-            return buffer;
+            int error = Marshal.GetLastWin32Error();
+            CloseSyncHandle();
+            throw new IOException("Couldn't read input report " + id.ToString("X2") + " (error " + error + ")");
         }
+        return buffer;
     }
 
     // An output report outside HID++ (the G29's commands), padded to the length the collection takes; id 0 where it has no ids.
@@ -366,7 +413,8 @@ class Hidpp : IDisposable
 
     protected virtual void WriteOutput(byte[] report)
     {
-        var buffer = new byte[Math.Max(report.Length, ReportLength(longStream.SafeFileHandle, HidCaps.OutputLength))];
+        if (outputLength <= 0) outputLength = ReportLength(longStream.SafeFileHandle, HidCaps.OutputLength);
+        var buffer = new byte[Math.Max(report.Length, outputLength)];
         Array.Copy(report, buffer, report.Length);
         longStream.Write(buffer, 0, buffer.Length);
     }
@@ -403,6 +451,7 @@ class Hidpp : IDisposable
         {
             var reply = Call(0, 0, (byte)(id >> 8), (byte)id);
             features[id] = index = reply[0];
+            if (index != 0) featureIds[index] = id;
             if ((reply[1] & 0x60) == 0x60) hiddenFeatures.Add(id);
         }
         if (index == 0) throw new NotSupportedException(string.Format("The device lacks feature {0:x4}", id));

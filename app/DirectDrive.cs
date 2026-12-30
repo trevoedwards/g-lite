@@ -210,7 +210,7 @@ static class DirectDriveProtocol
             if (before != null && before.Kept[setting] == null) continue;
             // The filter's level and its switch are one answer.
             var answer = setting == DirectDriveSetting.AutomaticFilter ? state.Kept[DirectDriveSetting.Filter] : reader.Read(item.Feature, item.Read);
-            if (answer == null) continue;
+            if (answer == null || answer.Length < item.Length) continue;
             state.Kept[setting] = answer.Take(item.Length).ToArray();
             state.Values[setting] = DirectDriveSetting.Decode(setting, state.Kept[setting]);
         }

@@ -262,7 +262,7 @@ class TrayTip : Form
         int pad = S(10), gap = S(24), valueWidth = 0;
         nameWidth = 0;
         rowHeight = font.Height + S(4);
-        var flags = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine;
+        var flags = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix;
         using (var surface = new Bitmap(1, 1))
         using (var graphics = Graphics.FromImage(surface))
             foreach (var row in rows)
@@ -312,7 +312,7 @@ class TrayTip : Form
         graphics.Clear(back);
         if (font == null) return;
         int pad = S(10), top = S(8) + S(2);
-        var flags = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine;
+        var flags = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix;
         for (int i = 0; i < rows.Count; i++)
         {
             int y = top + i * rowHeight;

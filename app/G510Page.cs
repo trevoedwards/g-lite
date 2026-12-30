@@ -383,7 +383,7 @@ class G510Page : DevicePage
         debounce.Stop();
         ShowStatus("Reading the keyboard…");
         var wanted = lights.Select(light => light == null ? null : light.Clone()).ToArray();
-        int color = -1, lit = bank;
+        int color = -1, lit = bank, bankAtStart = bank;
         RunOnDevice(hidpp =>
         {
             sent = null;
@@ -402,7 +402,7 @@ class G510Page : DevicePage
         }, () =>
         {
             ready = true;
-            bank = lit;
+            if (bank == bankAtStart) bank = lit;
             answered = color >= 0;
             // Only the first: later loads read what G-Lite set, which would pass one M key's colour to another.
             if (read == null && answered) read = new G510Settings { On = color != 0, Color = color == 0 ? 0xFFFFFF : color, Bright = 100 };

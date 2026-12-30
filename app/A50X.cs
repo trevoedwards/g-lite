@@ -110,6 +110,7 @@ static class A50XProtocol
         foreach (var feature in new[] { Battery, Volume, Sidetone, Mix, Sleep, Tones, NoiseGate, Equalizer, Dock })
             try { state.Features[hidpp.FeatureIndex(feature)] = feature; }
             catch (NotSupportedException) { }
+            catch (HidppError) { }
         var reply = Centurion.Read(hidpp, Volume, 0);
         if (reply != null) set.Volume = Math.Min(MostVolume, (int)reply[2]);
         reply = Centurion.Read(hidpp, Sidetone, 0);
