@@ -175,9 +175,7 @@ static class Updater
             .Skip(1)
             .Where(arg => arg != "--restart" && arg != "--tray")
             .Concat(new[] { "--restart" });
-        var quoted = new string[args.Length];
-        for (int i = 0; i < args.Length; i++)
-            quoted[i] = args[i].Contains(" ") || args[i].Contains("\t") ? "\"" + args[i].Replace("\"", "\\\"") + "\"" : args[i];
+        var quoted = args.Select(arg => arg.Contains(" ") || arg.Contains("\t") ? "\"" + arg.Replace("\"", "\\\"") + "\"" : arg).ToArray();
         Process.Start(Exe, string.Join(" ", quoted));
     }
 

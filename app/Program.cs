@@ -393,7 +393,6 @@ class MainWindow : Form
         if (!IsHandleCreated || IsDisposed) return;
         try { BeginInvoke(action); }
         catch (InvalidOperationException) { }
-        catch (ObjectDisposedException) { }
     }
 
     public void Rescan()
@@ -485,7 +484,7 @@ class MainWindow : Form
                 // LibreHub saw only the percentage in a battery event: charging stays as last read.
                 int battery = ((A50XPage)page).Heard(report);
                 if (battery >= 0) ShowBattery(device, new FoundDevice { Battery = battery, Charging = device.Charging });
-            }));
+            });
             return;
         }
         if (report[0] == A30Dongle.ReportId || report[0] == A30Dongle.LongReportId)
@@ -501,7 +500,7 @@ class MainWindow : Form
                 if (battery != null) ShowBattery(device, battery);
                 Control page;
                 if (pages.TryGetValue(device.Key, out page) && page is A30Page) ((A30Page)page).Heard(message);
-            }));
+            });
             return;
         }
         if (report[0] == 0x10 && report[2] == 0x41)
@@ -538,7 +537,7 @@ class MainWindow : Form
             Devices.Decode(now, report.Skip(4).ToArray());
             if (now.BatteryFromVoltage) Devices.Remember(now, DateTime.UtcNow.Ticks / TimeSpan.TicksPerMinute);
             ShowBattery(device, now);
-        }));
+        });
     }
 
     void Listen(List<FoundDevice> list)

@@ -1105,8 +1105,8 @@ static class MouseProtocol
         return records;
     }
 
-    // The factory profile's records and flags, 0xD0 to 0xFC, when they hold a factory effect: three reads of 16 bytes, the last at
-    // 0xEF so it ends inside a 255-byte sector.
+    // The factory profile's records and flags, 0xD0 to 0xFC, when they hold a factory effect: three reads of 16 bytes, clamping the
+    // last offset to SectorSize - 16 (0xEF for 255-byte sectors, 0xEE for 254-byte sectors) so it ends inside the sector.
     static byte[] FactoryLightOf(Hidpp hidpp, byte feature, State state)
     {
         try
@@ -1116,9 +1116,10 @@ static class MouseProtocol
             else
             {
                 int sector = FactorySector(state);
+                int lastAt = Math.Min(0xEF, state.SectorSize - 16);
                 Array.Copy(Memory(hidpp, feature, sector, 0xD0), 0, lights, 0, 0x10);
                 Array.Copy(Memory(hidpp, feature, sector, 0xE0), 0, lights, 0x10, 0x10);
-                Array.Copy(Memory(hidpp, feature, sector, 0xEE), 1, lights, 0x1F, 0x0F);
+                Array.Copy(Memory(hidpp, feature, sector, lastAt), 0xEF - lastAt, lights, 0x1F, Math.Min(16, state.SectorSize - 0xEF));
             }
             var light = lights.Take(0x2D).ToArray();
             return FactoryEffects(light).Length > 0 ? light : null;
