@@ -169,3 +169,38 @@ Each finding records:
 8. **P-10** (`ScreenCapture` union bounding box, ~25 LOC, `4x to 5x` capture; DXGI later for `10x to 30x+`)
 9. **P-04 + P-05 + P-06** (`Hidpp` handle cache, `Log` buffering, `Backups.Save` single scan)
 10. **P-12 + P-13 + P-15 + P-16 + P-17 + P-18**
+
+---
+
+## Round 2: Continuous Polling, Frame Allocations, and Per-Op vs End-to-End Calibration
+
+### Calibration correction for P-01 (`Settings.cs` cache)
+Earlier text noted `Settings.Get` was not on a timer. That was **incorrect**: `MousePage.Watch()` (`app/MousePage.cs:406`, `app/MousePage.cs:1919`) runs every **5 seconds indefinitely** (even while minimized to tray) and calls `Settings.Get(InvertKey)` on every tick for every connected mouse (720 full disk reads/hour per mouse).
+
+Separating **isolated per-op speedup** from **end-to-end app wall-clock impact**:
+- **P-01 (`Settings.Get` cache)**: `5,000x to 20,000x` isolated per-call; **small end-to-end** (`~5 to 25 ms` on Settings/theme open with 5 battery icons, `~20 to 100 ms` avoided only when AV/sync locks trigger `Retry` sleeps, `~1.05x to 1.5x` on `Settings.Set` because fsync still dominates writes, and eliminates 720 disk reads/hour per mouse from `MousePage.Watch`).
+- **P-15 (CRC32/16 tables)**: `15x to 35x` per byte; **negligible end-to-end** (onboard files are 16 to 255 bytes; HID I/O dominates saves).
+
+### P-20: Stop `MousePage.Watch()` 5 s disk and wireless `0x2121 fn 1` polling
+- **Tier**: T1 (battery + continuous wake elimination) | **Est. Gain**: `100%` of 720 disk reads/hr and 720 HID reads/hr per inverted mouse eliminated | **End-to-End**: Real battery & wake-avoidance win on wireless mice | **Diff Size**: ~6 to 10 LOC | **Risk**: Low (confirm replug/Options+ reset triggers `Opened`/`SoftwareStopped`)
+- **Location**: `app/MousePage.cs:406`, `app/MousePage.cs:408`, `app/MousePage.cs:1919`, `app/MouseProtocol.cs:1397`
+- **Finding**: `MousePage` starts `watch` (`Interval = 5000`) unconditionally and never stops it when hidden/in tray. Every 5 seconds per mouse it calls `Settings.Get(InvertKey)`; when inverted, it sends `mouse.SetInvert(hidpp, true)` (`0x2121 fn 1` read) every 5 seconds forever, even when nothing reconnected or reset the mouse.
+- **Fix**: Cache `invertWanted` in a field updated by `SetInvert` (eliminates the disk read immediately), and trigger `SetInvert(true)` on `Opened`, `Reconnected`, and `LogitechSoftware.Stopped` (or poll only when `Visible` / much less frequently) instead of every 5 seconds forever in the tray.
+
+### P-21: Stop `ZonesPage.frameTimer` (20 FPS) on Static and Off effects
+- **Tier**: T1 (idle CPU cut) | **Est. Gain**: `>1,000x` (`100%` idle repaint eliminated while Static/Off) | **End-to-End**: Removes continuous 20 FPS GDI+ `PathGradientBrush` churn on G560 screen | **Diff Size**: ~6 LOC | **Risk**: Low
+- **Location**: `app/ZonesPage.cs:115`, `app/ZonesPage.cs:402`, `app/ZonesPage.cs:56`
+- **Finding**: `frameTimer` (`50 ms`, 20 FPS) runs continuously while `ZonesPage` is visible, even when the lighting is `Static` or `Off`. `SpeakerPicture.OnPaint` allocates 2 `GraphicsPath`s, 2 `PathGradientBrush`es, 4 `Ui.Fill`s, and 2 `Pen`s on every frame.
+- **Fix**: Enable `frameTimer` only when an effect animates (breathe, cycle, wave, live, or screen), and call `ShowFrame()` once on setting changes for Static/Off.
+
+### P-22: Reuse per-frame arrays and dictionaries in `KeyboardPage.Animate` / `ShowAnimation`
+- **Tier**: T2 | **Est. Gain**: `~7+ allocs/frame -> 0` steady-state GC churn at 25 FPS (static est.) | **End-to-End**: Smoother live effects / fewer Gen0 pauses during gaming | **Diff Size**: ~20 to 25 LOC | **Risk**: Low
+- **Location**: `app/KeyboardPage.cs:968`, `app/KeyboardPage.cs:977`, `app/KeyboardPage.cs:988`, `app/KeyboardPage.cs:1012`, `app/KeyboardPage.cs:1023`
+- **Finding**: Every frame allocates `new int[keyField.Count]`, `new Dictionary<int, int>()` (`changes`), `new Dictionary<int, int>()` (`byId`), `new Color[picture.Count]`, and an unused `new bool[picture.Count]`. Wireless throttling also runs `changes.OrderByDescending(...).Skip(40).Select(...).ToList()`, and the worker lambda runs `changes.Where(...).ToDictionary(...)`.
+- **Fix**: Reuse `frameColors`, `changes`, `byId`, `keyColors`, and a single `emptyOutline` array; pass a snapshot copy only when handing off to the worker queue (or swap double-buffered dicts).
+
+### P-23: Confirmed clean / already-guarded paths (no action needed)
+- `ServicesBox` (`app/Services.cs:316`): stops its 3 s `Process.GetProcesses()` timer when hidden and skips when minimized.
+- `BacklightPicture` (`app/OtherDevicePage.cs:942`): stops its 40 ms timer when `!moving` and disposes `KeyPresses` hook when minimized.
+- `DirectDrivePage.liveTimer` / `WheelPage.liveTimer`: stop when hidden (`app/WheelPage.cs:324`, `330`).
+- `Report.cs`: `ReadSector` and `File` are one-shot user-triggered reads (not hot paths).
