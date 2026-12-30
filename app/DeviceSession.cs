@@ -55,6 +55,7 @@ class DeviceSession
                     connection = fake ?? (Found.IsA50X ? new A50XBaseStation(Found.Path)
                         : Found.IsA30 ? new A30Dongle(Found.Path)
                         : Found.IsBridgedHeadset ? new ProX2Dongle(Found.Path)
+                        : Found.IsG735 ? new G735Dongle(Found.Path)
                         : Found.IsRs50 ? RacingHidpp.Open(Found)
                         : new Hidpp(Found.Path, Found.Index, Found.ShortPath));
                     connection.DeviceLabel = Label;

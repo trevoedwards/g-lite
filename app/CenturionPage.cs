@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Forms;
 
-// What the Centurion headsets' screens share (A50XPage, A30Page, ProX2Page): every change is sent at once and the device keeps it, a slider at
+// What the Centurion headsets' screens share (A50XPage, A30Page, ProX2Page, G735Page): every change is sent at once and the device keeps it, a slider at
 // most every 120 ms and an equalizer band once let go; what was refused shows as it was last sent.
 abstract class CenturionPage<TSettings, TState> : DevicePage
     where TSettings : class, ICenturionSettings<TSettings>, new()

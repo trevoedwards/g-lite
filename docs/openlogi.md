@@ -51,7 +51,7 @@ G-Lite already reads it. OpenLogi adds that fn 1's byte 3 is external power, byt
 
 ### Headsets
 
-OpenLogi only recognises the G735 (dongle 046D:0AD8) by its USB id. Its notes say that dongle speaks its own protocol on usage page 0xFF00, not HID++, and that nobody has documented it. Nothing for G-Lite.
+OpenLogi only recognises the G735 (dongle 046D:0AD8) by its USB id. Its notes say that dongle speaks its own protocol on usage page 0xFF00, not HID++. Others found since that it's Centurion, in F2 reports on usage page 0xFF03: see [research/g735.md](research/g735.md).
 
 ## Report
 

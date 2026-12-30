@@ -29,7 +29,7 @@ It sends everything to index **0x01**, as libratbag's C33E file does ([libratbag
 
 ## G710+ (C24D)
 
-Not HID++: report `03`, G1–G6 in byte 1, M1–M3 at byte 2 bits 0x10, 0x20, 0x40 and MR 0x80; M key lights with feature report `06 <mask>`; the G keys diverted with feature report `09` and 12 zeros.
+Not HID++: report `03`, G1–G6 in byte 1, M1–M3 at byte 2 bits 0x10, 0x20, 0x40 and MR 0x80; M key lights with feature report `06 <mask>`; the G keys diverted with feature report `09` and 12 zeros. The rest is in [g710.md](g710.md).
 
 ## G510 (C22D)
 

@@ -83,7 +83,7 @@ static class ProX2Protocol
     public static readonly int[] SleepMinutes = { 0, 5, 10, 15, 30, 45, 60 };
 
     // Root fn 0's byte 2.
-    static int Version(Hidpp hidpp, int feature)
+    public static int Version(Hidpp hidpp, int feature)
     {
         try { return hidpp.CallUnlogged(0, 0, (byte)(feature >> 8), (byte)feature)[2]; }
         catch (HidppError) { return 0; }
@@ -273,7 +273,7 @@ static class ProX2Protocol
 
     // FeatureSet (0x0001): fn 0 the count, fn 1 `<index>` the records from there; the first one's id is at bytes 1 and 2
     // (HeadsetControl, Solaar). Each index is asked on its own, with the reply's first five bytes shown.
-    static void ListFeatures(StringBuilder text, Func<byte, int, byte[], byte[]> call, byte featureSet)
+    public static void ListFeatures(StringBuilder text, Func<byte, int, byte[], byte[]> call, byte featureSet)
     {
         int count = call(featureSet, 0, new byte[0])[0];
         for (int index = 0; index < count; index++)

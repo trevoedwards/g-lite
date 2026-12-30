@@ -26,7 +26,7 @@ G-Lite is code-signed from 0.1.18-beta, with a [Certum](https://www.certum.eu) o
 **How long your changes last.** The line at the bottom of each screen tells you. There are three cases:
 
 - **Saved to the device** (the G515 and mice, with **Save to keyboard** or **Save to mouse**): stays on the device, even without G-Lite or on another PC.
-- **Set on the device, not saved** (the G915, G915 TKL and G815 until you save, the G213, G413, G512 X 75, G510, G19 and the other keyboards G-Lite can't save to, the G560, the Litra colours): stays until the device sleeps or turns off. G-Lite sets it again when it starts.
+- **Set on the device, not saved** (the G915, G915 TKL and G815 until you save, the G213, G413, G512 X 75, G510, G19, G710+ and the other keyboards G-Lite can't save to, the G560, the Litra colours): stays until the device sleeps or turns off. G-Lite sets it again when it starts.
 - **Run by G-Lite** (the effects marked Stream: Screen, and on keyboards with per-key lighting Starlight, Echo, Audio, Rain, Fire and Aurora; Audio on the older keyboards; the G510's and G19's Breathe and Cycle; the Litra's Breathe, Cycle and Wave): keeps going while G-Lite runs, in the tray too, and stops if you quit it.
 
 The preset you picked on each device is picked again when G-Lite starts, and set on the device if it no longer has it, like a G515 or mouse whose preset wasn't saved to it.
@@ -54,6 +54,7 @@ What each one can do in detail, with G-Shift and onboard macros: [docs/devices.m
 | G PRO, G810, G910, G410 and older | USB | Untested | Off, Static, Breathe and Cycle on all zones or each one, a live picture, an Audio effect, and live effects and Game mode keys where the keyboard has them, experimental. |
 | G510, G510s | USB | Untested | Backlight colour, brightness and effects, on a picture of the keyboard. M1–M3 each with its own lighting and bindings, sent by G-Lite while it runs. |
 | G19, G19s | USB | Untested | The same as the G510, with 12 G keys. The LCD is left out. |
+| G710, G710+ | USB | Untested | Brightness of WASD and the arrow keys, and of the other keys. G1–G6 bindings for each of M1–M3, sent by G-Lite while it runs. |
 
 ### Mice
 
@@ -75,6 +76,7 @@ What each one can do in detail, with G-Shift and onboard macros: [docs/devices.m
 | G303, G502 Proteus Spectrum | USB | Untested | DPI, lighting, report rate, bindings, G-Shift, onboard macros, saving to the mouse. |
 | PRO X SUPERLIGHT 2, PRO X 2 DEX | LIGHTSPEED or USB | Untested | DPI stages, report rate up to 8000 Hz, lift-off distance, bunny hopping, bindings, G-Shift, saving to the mouse, backups, factory profile. |
 | G502 X PLUS | LIGHTSPEED or USB | Untested | DPI stages, report rate, bindings, G-Shift, onboard macros, lighting with its factory effects, saving to the mouse, backups, factory profile. |
+| G304 X LIGHTSPEED, G305 X LIGHTSPEED | LIGHTSPEED or USB | Untested | DPI stages, report rate, bindings, G-Shift, saving to the mouse, backups. |
 | PRO X 2, G502 X and newer | LIGHTSPEED or USB | Untested | DPI, DPI stages, report rate up to 8000 Hz, bindings, G-Shift. Saving where the profile is like the SUPERLIGHT 2's. |
 | G602 | Its own receiver | Works | DPI stages, DPI Shift, report rate and bindings, saved to the mouse, backups. |
 | G300, G300s | USB | Untested | DPI levels, report rate, colour and bindings, saved to the mouse. |
@@ -90,10 +92,11 @@ What each one can do in detail, with G-Shift and onboard macros: [docs/devices.m
 | PRO X Wireless | Its own receiver | Works | Sidetone, auto-off, battery, an equalizer (experimental). |
 | PRO X 2 LIGHTSPEED | Its own receiver | Works | Sidetone, a five-band equalizer, auto-off, battery. |
 | G522 | Its own receiver | Untested | Lighting, sidetone, a ten-band equalizer, auto-off, battery. |
+| G735 | Its own receiver | Untested | Lighting on two zones while G-Lite runs, battery; sidetone and auto-off if the headset answers for them. |
 | G733 | Its own receiver | Works | Lighting, sidetone, auto-off, battery, an equalizer (experimental). |
 | A50 X | Base station, USB | Works | Volume, game and voice mix, sidetone, noise gate, equalizers, the base station's light, auto-off, battery. |
 | A50 Gen 5 | Base station, USB | Untested | The same as the A50 X. |
-| A30 | Its 2.4 GHz dongle | Untested | Volume, game and voice mix, sidetone and noise gate for each microphone, an equalizer, battery. |
+| A30 | Its 2.4 GHz dongle | Works | Volume, game and voice mix, sidetone and noise gate for each microphone, an equalizer, auto-off (untested), battery. |
 
 ### Speakers, lights, microphones, wheels and POWERPLAY
 
@@ -117,7 +120,7 @@ What each one can do in detail, with G-Shift and onboard macros: [docs/devices.m
 - **Partial**: tried, with some features missing.
 - **Untested**: built from specifications and reports, not tried on a real one yet.
 
-The G735 and other G headsets are listed so a report can be sent; nothing can be changed on them yet. The same goes for the G PRO wheel, G923, G920, G27, G25, Driving Force GT and other wheels, pedals and shifters. Other Logitech devices show their connection, battery and firmware. Devices that could come next are in [#11](https://github.com/csmarvz/g-lite/issues/11).
+Other G headsets are listed so a report can be sent; nothing can be changed on them yet. The same goes for the G PRO wheel, G923, G920, G27, G25, Driving Force GT and other wheels, pedals and shifters. Other Logitech devices show their connection, battery and firmware. Devices that could come next are in [#11](https://github.com/csmarvz/g-lite/issues/11).
 
 ## FAQ
 
@@ -183,6 +186,7 @@ Reports help the most, and need no code. To build G-Lite, add a device or send a
 - [astro-a30-port](https://github.com/Dougsty/astro-a30-port) by Dougsty: the A30's dongle and features, from a real one. Facts only (it has no licence). [AstroA30Tray](https://github.com/shinkyn/AstroA30Tray) (MIT) by shinkyn: its battery and turning off. See [docs/research/a30.md](docs/research/a30.md).
 - [HeadsetControl](https://github.com/Sapd/HeadsetControl) and [Solaar](https://github.com/pwr-Solaar/Solaar) and their contributors: the PRO X 2 LIGHTSPEED's Centurion bridge, its battery, sidetone, auto sleep and onboard equalizer with its coefficients, and Solaar's dump of a real one. Facts only (GPL). See [docs/research/prox2.md](docs/research/prox2.md).
 - [HeadsetLink](https://github.com/JOCKER3201/headsetlink) (MIT) by JOCKER3201: the G522's frames and features, from a real one; with HeadsetControl and Solaar above. See [docs/research/g522.md](docs/research/g522.md).
+- [TaskbarVitals](https://github.com/symNistaken/TaskbarVitals) (GPL-3.0) by symNistaken, [logitech-g735-openrgb](https://github.com/hieulekmt111-cyber/logitech-g735-openrgb) (GPL-2.0-or-later) by hieulekmt111-cyber, [Wireless-Device-Battery-Monitor](https://github.com/ferloom/Wireless-Device-Battery-Monitor) (GPL-3.0) by ferloom and [battery-hub](https://github.com/battery-hub/battery-hub) (MIT): the G735's frames, battery and live colours. Facts only. See [docs/research/g735.md](docs/research/g735.md).
 - [Lghub](https://github.com/HolyJoey/Lghub) (MIT), G HUB reverse-engineered for Linux. How G HUB talks to Logitech G headsets, mice, keyboards and other devices, over USB, LIGHTSPEED, Unifying, Bolt and Bluetooth. G HUB's key-to-LED table for the G915's logo, G keys and media keys comes from it.
 - [logi-cli](https://github.com/meech-io/logi-cli) (MIT) by Dimitri Brooks and [OpenLogi](https://github.com/AprilNEA/OpenLogi). The newer mice: 0x2202 DPI, 0x8061 report rate and where the DPI stages sit in their onboard profile.
 - [Featherweight](https://github.com/Ad1FPS/Featherweight) (MIT) and [logitech-onboard-memory](https://github.com/marco-vrinssen/logitech-onboard-memory) (MIT). Profile format 7 and how to write it, on a PRO X SUPERLIGHT 2 and a PRO X 2 DEX.

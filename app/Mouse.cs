@@ -45,6 +45,9 @@ class MouseLight
     {
         // A factory effect has no parameters G-Lite sets: it's the factory profile's records (MouseProtocol.FactoryRecords).
         if (other != null && Effect == other.Effect && MouseProtocol.IsFactoryEffect(Effect)) return true;
+        // With a colour for each LED the single one and the period aren't used, and a stored effect doesn't give them back (EffectStore).
+        if (other != null && Effect == MouseProtocol.EachLed && other.Effect == Effect && Leds != null && other.Leds != null)
+            return Bright == other.Bright && Leds.SequenceEqual(other.Leds);
         return other != null && Effect == other.Effect && Color == other.Color && Period == other.Period && Bright == other.Bright
             && (Effect != 0x04 || Direction == other.Direction)
             && (Effect != MouseProtocol.EachLed
@@ -235,6 +238,8 @@ class HidppMouse : IMouse
     // The G604 lists an 0x8070 zone, but G HUB offers it no lighting: its one LED shows the battery, the DPI and the connection, which
     // an effect may hide. Not shown nor written, so its profiles keep their LED records.
     public bool NoLight;
+    // The G502 X PLUS, which keeps Each LED's colours in a slot of its own (EffectStore).
+    public bool HasEffectSlots;
     bool Wide { get { return MouseProtocol.State.WideFormat(format); } }
 
     public EffectInfo[] Effects { get { return MouseProtocol.Effects; } }
@@ -246,6 +251,13 @@ class HidppMouse : IMouse
         if (NoLight) { state.Zones.Clear(); state.Light = null; }
         format = state.Format;
         factoryProfiles = state.FactoryProfiles;
+        if (HasEffectSlots && state.Format == 5 && state.Savable && state.SavesRgbLight && state.Leds.Length == EffectStore.Leds)
+        {
+            state.Light = state.Light ?? EffectStore.LightOf(hidpp, state.Profile);
+            // Every upload known to have worked was over USB.
+            state.SavesEachLed = state.Wired && EffectStore.Present(hidpp);
+            state.SavesEachLedOnCable = !state.Wired;
+        }
         return state;
     }
 
@@ -323,8 +335,31 @@ class HidppMouse : IMouse
     public void Save(Hidpp hidpp, MouseProtocol.State state, byte[] now, MouseSettings want)
     {
         var built = Build(now, want, state);
-        MouseProtocol.Store(hidpp, state, built);
+        if (state.SavesEachLed && want.Light != null && want.Light.Effect == MouseProtocol.EachLed && !want.Light.Same(state.Light))
+            StoreWithEachLed(hidpp, state, now, built, want.Light);
+        else MouseProtocol.Store(hidpp, state, built);
         if (state.SavesAnalogButtons) MouseProtocol.SendProfileAnalogButtons(hidpp, MouseProtocol.AnalogButtonsOf(built));
+    }
+
+    // Uploaded while the mouse runs its own lights, as g502x-onboard-rgb requires; the colours set live come back if the mouse refuses
+    // the upload or the profile. Not after a timeout or an unplug, which drop the connection.
+    static void StoreWithEachLed(Hidpp hidpp, MouseProtocol.State state, byte[] now, byte[] built, MouseLight light)
+    {
+        EffectStore.Saving = true;
+        try
+        {
+            G915Lighting.Release(hidpp);
+            EffectStore.Play(built, EffectStore.Keep(hidpp, state.Leds, light.Leds, now, MouseProtocol.OtherProfiles(hidpp, state)), light.Bright);
+            MouseProtocol.Store(hidpp, state, built);
+        }
+        catch (Exception ex)
+        {
+            if (ex is HidppError || ex is RefusedException)
+                try { MouseProtocol.SetLight(hidpp, state, light); }
+                catch (Exception) { }
+            throw;
+        }
+        finally { EffectStore.Saving = false; }
     }
     // Reloading the active profile (fn 3) leaves a G305's DPI as it was set live, so the restored default stage is set too. Live
     // changes the restored profile doesn't hold (a light, a DPI) stay too: leaving onboard mode and coming back drops them (fn 1

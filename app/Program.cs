@@ -8,9 +8,9 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: System.Reflection.AssemblyVersion("0.1.31")]
-[assembly: System.Reflection.AssemblyFileVersion("0.1.31")]
-[assembly: System.Reflection.AssemblyInformationalVersion("0.1.31-beta")]
+[assembly: System.Reflection.AssemblyVersion("0.1.33")]
+[assembly: System.Reflection.AssemblyFileVersion("0.1.33")]
+[assembly: System.Reflection.AssemblyInformationalVersion("0.1.33-beta")]
 [assembly: System.Reflection.AssemblyTitle("G-Lite")]
 [assembly: System.Reflection.AssemblyProduct("G-Lite")]
 [assembly: System.Reflection.AssemblyCompany("g-lite.org")]
@@ -412,8 +412,8 @@ class MainWindow : Form
     {
         if (demo || (DateTime.UtcNow - batteriesRead).TotalSeconds < 5) return;
         var due = found
-            .Where(device => !device.Asleep && (device.Battery >= 0 || device.IsBridgedHeadset) && device.Path != null && !device.Hidpp10
-                && (!device.PlainHid && device.BatteryFeature != 0 || device.IsA50X || device.IsBridgedHeadset))
+            .Where(device => !device.Asleep && (device.Battery >= 0 || device.IsBridgedHeadset || device.IsG735) && device.Path != null && !device.Hidpp10
+                && (!device.PlainHid && device.BatteryFeature != 0 || device.IsA50X || device.IsBridgedHeadset || device.IsG735))
             .ToList();
         if (scanning || reading || due.Count == 0) return;
         reading = true;
@@ -571,6 +571,12 @@ class MainWindow : Form
                     + (device.Asleep ? ", asleep" : ""));
         foreach (var device in found.Where(device => !keys.Contains(device.Key))) Log.Add(DeviceLabel(device), "lost", device.Link);
         found = list;
+        // Heard since the scan began.
+        foreach (var device in list.Where(device => device.IsA30 && !demo))
+        {
+            device.Battery = A30Protocol.LastBattery.Battery;
+            device.Charging = A30Protocol.LastBattery.Charging;
+        }
         var staleKeys = pages.Keys.Where(stale => !keys.Contains(stale)).ToList();
         foreach (var stale in staleKeys) Remove(stale, false);
         if (staleKeys.Count > 0) Ui.Forget();
@@ -642,7 +648,11 @@ class MainWindow : Form
         Hidpp demoDevice = null;
         if (demo && !demoDevs.TryGetValue(found.Key, out demoDevice))
             demoDevs[found.Key] = demoDevice = support.Fake != null ? support.Fake(found) : fake;
-        return support.Make(found, demoDevice);
+        var page = support.Make(found, demoDevice);
+        // The demo listens to no device.
+        if (demoDevice is FakeA30)
+            ((FakeA30)demoDevice).Answer = message => { if (page.IsHandleCreated) page.BeginInvoke((Action)(() => ((A30Page)page).Heard(message))); };
+        return page;
     }
 
     void Remove(string key, bool forget)
@@ -922,8 +932,7 @@ class MainWindow : Form
             ShowUpdatePage(false);
             return;
         }
-        HidePanel();
-        WaitAll(5000);
+        HandBack(5000);
         if (TrayIcons != null) TrayIcons.Hide();
         Application.Exit();
     }
@@ -1065,7 +1074,7 @@ class MainWindow : Form
         if (shown is IPage) ((IPage)shown).Hidden();
         shown = null;
         foreach (var page in pages.Values.OfType<DevicePage>()) page.ToOnboard();
-        WaitAll(milliseconds);
+        WaitAll(EffectStore.Saving ? Math.Max(milliseconds, 15000) : milliseconds);
     }
 
     public void Quit()

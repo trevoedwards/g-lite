@@ -7,14 +7,14 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
-// What the Centurion devices share (the A50 X's base station, A50XBaseStation; the PRO X 2's and the G522's dongle, ProX2Dongle): 64-byte
-// reports on a vendor collection, each device with its own framing around a message shaped like HID++ 2.0's. Calls, the log and
+// What the Centurion devices share (the A50 X's base station, A50XBaseStation; the PRO X 2's and the G522's dongle, ProX2Dongle; the G735's,
+// G735Dongle): reports on a vendor collection, 64 bytes but for the G735's, each device with its own framing around a message shaped like HID++ 2.0's. Calls, the log and
 // feature lookup are Hidpp's.
 abstract class CenturionDevice : Hidpp
 {
     public const int ReportLength = 64;
     readonly FileStream stream;
-    readonly byte[] buffer = new byte[ReportLength];
+    readonly byte[] buffer;
     Task<int> pending;
     int calls = new Random().Next(14);
     // The scan and the battery timer's connection (Devices.CenturionBattery) tags its calls 15, others 1 to 14: both can be open on the
@@ -23,8 +23,9 @@ abstract class CenturionDevice : Hidpp
 
     protected CenturionDevice() : base(false) { }
 
-    protected CenturionDevice(string path, bool probe, string what) : base(false)
+    protected CenturionDevice(string path, bool probe, string what, int inputLength = ReportLength) : base(false)
     {
+        buffer = new byte[inputLength];
         this.probe = probe;
         var handle = Devices.Open(path);
         if (handle.IsInvalid) throw new IOException("Can't open " + what + " (error " + Marshal.GetLastWin32Error() + ")");

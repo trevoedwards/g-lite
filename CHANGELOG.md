@@ -1,5 +1,45 @@
 # Changelog
 
+## [0.1.33-beta] - 2026-12-30
+
+### Changed
+
+- ASTRO A30: works on a real one, thanks to @felipepastorecosta's sixth report (#60). Its settings and battery are read when G-Lite starts, its screen opens or the headset is turned on, instead of waiting for it to say them. Turn off after is still untested.
+
+### Fixed
+
+- ASTRO A30: after its dongle was unplugged and plugged back in quickly, its screen could go on showing old settings.
+- ASTRO A30: Revert no longer brings back older values than those the headset said.
+
+## [0.1.32-beta] - 2026-12-30
+
+### Added
+
+- G304 X LIGHTSPEED, also sold as the G305 X LIGHTSPEED: the Bindings view names its side and DPI buttons, rather than Button 4 to 6 (untested, #64). Its facts are from [Logi-Mouse](https://github.com/AeroCrafter/Logi-Mouse) and a [PeriHub report](https://github.com/hex-dump/perihub/issues/353).
+- **G735** (untested, a report from a real one helps), through its receiver: battery, lighting on its two zones while G-Lite runs, and sidetone and Turn off after if the headset answers for them; its report lists its features and equalizers (#55). Built from [TaskbarVitals](https://github.com/symNistaken/TaskbarVitals), [logitech-g735-openrgb](https://github.com/hieulekmt111-cyber/logitech-g735-openrgb) and [battery-hub](https://github.com/battery-hub/battery-hub)'s facts.
+- **G710 and G710+** (untested, a report from a real one helps): brightness of WASD and the arrow keys and of the other keys, following the keyboard's own light buttons, bindings for G1 to G6 in each of M1 to M3, sent by G-Lite while it runs, and the Game mode state (#63). Built from [g710-keys](https://github.com/kelno/g710-keys)' facts, checked against other projects and Logitech Gaming Software ([sources](docs/research/g710.md#sources)).
+- **G502 X PLUS: Each LED saved to the mouse** (experimental, untested on a real one), on its cable: the colors go in one of the mouse's six slots for light effects, which the profile then plays without G-Lite. Effects from other programs are never replaced (#54). Built from [g502x-onboard-rgb](https://github.com/itsNintu/g502x-onboard-rgb) and [g515-konfigurator](https://github.com/werty1st/g515-konfigurator)'s facts.
+- Reports list the custom light effects kept on a G502 X PLUS, or on a keyboard that has them: which slots are used and their names (#54). Read as [g502x-onboard-rgb](https://github.com/itsNintu/g502x-onboard-rgb) does.
+- ASTRO A30 (untested): Turn off after (Never, 15, 30 or 60 minutes), which can be changed once the headset answers with it; asked for by @felipepastorecosta (#60).
+
+### Changed
+
+- Headsets: Test sidetone runs until you press Stop or leave the screen, not for 30 s.
+- ASTRO A30 (experimental): the volume, mix, sidetone, noise gate and equalizer are sent the way G HUB addresses a G735, whose dongle looks the same, because the way used so far changed nothing on @felipepastorecosta's headset (#60). If the headset answers, its screen no longer says that it doesn't confirm a change.
+- ASTRO A30: its report asks the headset for its battery the same way, then, if it answers, for its settings. Nothing is changed by it.
+- ASTRO A30: settings the headset hasn't said yet show greyed out, waiting for an answer from it, the equalizer's bands too, which were hidden.
+- ASTRO A30: a change the headset refuses goes back to what it was, and the status says so.
+- ASTRO A30: the report asks for a setting only where the headset says it is, and leaves out its name and serial.
+
+### Fixed
+
+- Mice: saving a light effect the mouse doesn't list, which a preset may hold, leaves the profile's lighting flags as they were, by @trevoedwards (#66).
+- Restarting G-Lite after an update gives the lights and onboard profiles back first, as quitting does.
+- A damaged onboard macro whose jumps only lead to each other reads as broken instead of keeping G-Lite busy for good, by @trevoedwards (#67).
+- Listening to devices' events no longer holds a background thread for each port, by @trevoedwards (#68).
+- ASTRO A30: the volume can be changed once the headset said its sidetone, noise gate and mix, also when it never says its volume. The note about the battery says when it will show: once its level changes or its charging cable is plugged in; from @felipepastorecosta's third report (#60).
+- ASTRO A30: a change the headset confirmed while G-Lite was still sending it kept showing as not confirmed.
+
 ## [0.1.31-beta] - 2026-12-29
 
 ### Fixed

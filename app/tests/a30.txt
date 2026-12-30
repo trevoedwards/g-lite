@@ -1,61 +1,61 @@
 open
-  = status "Turn the headset off and on: it says its settings when it connects" [Report] G-Lite preset=– [New…] […] Volume=0 (off) Game and voice=0 (off) Boom sidetone=0 (off) Boom noise gate=- (off) Internal sidetone=0 (off) Internal noise gate=- (off) [Revert (off)] Equalizer preset=- (off)
+  = status "Turn the headset on: its settings show once it answers" [Report] G-Lite preset=– [New…] […] Volume=0 (off) Game and voice=0 (off) Turn off after=- (off) Boom sidetone=0 (off) Boom noise gate=- (off) Internal sidetone=0 (off) [Revert (off)] Internal noise gate=- (off) Equalizer preset=- (off) 31 Hz=12 (off) 63 Hz=12 (off) 125 Hz=12 (off) 250 Hz=12 (off) 500 Hz=12 (off)
 the sidetone alone is heard
-  = status "Turn the headset off and on: some settings aren't known yet" [Report] G-Lite preset=– [New…] […] Volume=0 (off) Game and voice=0 (off) Boom sidetone=40 Boom noise gate=- (off) Internal sidetone=40 Internal noise gate=- (off) [Revert (off)] Equalizer preset=- (off)
+  = status "Turn the headset off and on: some settings aren't known yet" [Report] G-Lite preset=– [New…] […] Volume=0 (off) Game and voice=0 (off) Turn off after=- (off) Boom sidetone=40 Boom noise gate=- (off) Internal sidetone=40 [Revert (off)] Internal noise gate=- (off) Equalizer preset=- (off) 31 Hz=12 (off) 63 Hz=12 (off) 125 Hz=12 (off) 250 Hz=12 (off) 500 Hz=12 (off)
 the headset connects
-  = status "Matches the headset" [Report] G-Lite preset=– [New…] […] Volume=16 Game and voice=10 Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 Internal noise gate=Off [Revert (off)] Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+  = status "Matches the headset" [Report] G-Lite preset=– [New…] […] Volume=16 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
 press Volume
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=– [New…] […] Volume=20 Game and voice=10 Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 Internal noise gate=Off [Revert] Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=– [New…] […] Volume=20 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
 drag Volume
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=10 Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 Internal noise gate=Off [Revert] Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
 let go of Volume
   0200 fn1  0C
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=10 Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 Internal noise gate=Off [Revert] Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
 press Game and voice
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=15 Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 Internal noise gate=Off [Revert] Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=15 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
 let go of Game and voice
   0609 fn1  0F
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=15 Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 Internal noise gate=Off [Revert] Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=15 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
 press Boom sidetone
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=15 Boom sidetone=60 Boom noise gate=Off Internal sidetone=40 Internal noise gate=Off [Revert] Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=15 Turn off after=- (off) Boom sidetone=60 Boom noise gate=Off Internal sidetone=40 [Revert] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
 drag Boom sidetone
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=15 Boom sidetone=100 Boom noise gate=Off Internal sidetone=40 Internal noise gate=Off [Revert] Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=15 Turn off after=- (off) Boom sidetone=100 Boom noise gate=Off Internal sidetone=40 [Revert] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
 let go of Boom sidetone
   0604 fn1  01 64
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=15 Boom sidetone=100 Boom noise gate=Off Internal sidetone=40 Internal noise gate=Off [Revert] Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=15 Turn off after=- (off) Boom sidetone=100 Boom noise gate=Off Internal sidetone=40 [Revert] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
 slide Internal sidetone 0
   0604 fn1
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=15 Boom sidetone=100 Boom noise gate=Off Internal sidetone=0 Internal noise gate=Off [Revert] Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=15 Turn off after=- (off) Boom sidetone=100 Boom noise gate=Off Internal sidetone=0 [Revert] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
 pick Boom noise gate Tournament
   0608 fn1  01 03
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=15 Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 Internal noise gate=Off [Revert] Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=15 Turn off after=- (off) Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 [Revert] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
 pick Internal noise gate Night
   0608 fn1  00 01
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=15 Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 Internal noise gate=Night [Revert] Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=15 Turn off after=- (off) Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 [Revert] Internal noise gate=Night Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
 press 125 Hz
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=15 Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 Internal noise gate=Night [Revert] Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=14 250 Hz=12 500 Hz=12
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=15 Turn off after=- (off) Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 [Revert] Internal noise gate=Night Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=14 250 Hz=12 500 Hz=12
 drag 125 Hz
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=15 Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 Internal noise gate=Night [Revert] Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=20 250 Hz=12 500 Hz=12
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=15 Turn off after=- (off) Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 [Revert] Internal noise gate=Night Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=20 250 Hz=12 500 Hz=12
 let go of 125 Hz
   0201 fn1  04 00 00 50
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=15 Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 Internal noise gate=Night [Revert] Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=20 250 Hz=12 500 Hz=12
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=15 Turn off after=- (off) Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 [Revert] Internal noise gate=Night Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=20 250 Hz=12 500 Hz=12
 pick Equalizer preset Footstep
   0201 fn1  81
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=15 Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 Internal noise gate=Night [Revert] Equalizer preset=Footstep
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=15 Turn off after=- (off) Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 [Revert] Internal noise gate=Night Equalizer preset=Footstep
 pick Equalizer preset Custom
   0201 fn1  80
   0201 fn1  04 00 00 50
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=15 Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 Internal noise gate=Night [Revert] Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=20 250 Hz=12 500 Hz=12
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=15 Turn off after=- (off) Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 [Revert] Internal noise gate=Night Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=20 250 Hz=12 500 Hz=12
 menu More preset actions > Save as new preset…
   menu: Save as new preset… | Rename… (off) | Delete (off)
-  = status "Sent to the headset, which doesn't confirm it" [Report] [Save] [Cancel] Volume=12 Game and voice=15 Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 Internal noise gate=Night [Revert] Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=20 250 Hz=12 500 Hz=12
+  = status "Sent to the headset, waiting for it to confirm" [Report] [Save] [Cancel] Volume=12 Game and voice=15 Turn off after=- (off) Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 [Revert] Internal noise gate=Night Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=20 250 Hz=12 500 Hz=12
 type Loud
-  = status "Sent to the headset, which doesn't confirm it" [Report] [Save] [Cancel] Volume=12 Game and voice=15 Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 Internal noise gate=Night [Revert] Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=20 250 Hz=12 500 Hz=12
+  = status "Sent to the headset, waiting for it to confirm" [Report] [Save] [Cancel] Volume=12 Game and voice=15 Turn off after=- (off) Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 [Revert] Internal noise gate=Night Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=20 250 Hz=12 500 Hz=12
 press Save
-  = status "Saved the preset Loud" [Report] G-Lite preset=Loud [Update (off)] […] Volume=12 Game and voice=15 Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 Internal noise gate=Night [Revert (off)] Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=20 250 Hz=12 500 Hz=12
+  = status "Saved the preset Loud" [Report] G-Lite preset=Loud [Update (off)] […] Volume=12 Game and voice=15 Turn off after=- (off) Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 [Revert (off)] Internal noise gate=Night Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=20 250 Hz=12 500 Hz=12
 slide Boom sidetone 30
   0604 fn1  01 1E
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=Loud • [Update] […] Volume=12 Game and voice=15 Boom sidetone=30 Boom noise gate=Tournament Internal sidetone=0 Internal noise gate=Night [Revert] Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=20 250 Hz=12 500 Hz=12
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=Loud • [Update] […] Volume=12 Game and voice=15 Turn off after=- (off) Boom sidetone=30 Boom noise gate=Tournament Internal sidetone=0 [Revert] Internal noise gate=Night Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=20 250 Hz=12 500 Hz=12
 press Revert changes
   0604 fn1
   0608 fn1  00 01
@@ -63,73 +63,276 @@ press Revert changes
   0608 fn1  01 03
   0201 fn1  80
   0201 fn1  04 00 00 50
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=Loud [Update (off)] […] Volume=12 Game and voice=15 Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 Internal noise gate=Night [Revert (off)] Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=20 250 Hz=12 500 Hz=12
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=Loud [Update (off)] […] Volume=12 Game and voice=15 Turn off after=- (off) Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 [Revert (off)] Internal noise gate=Night Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=20 250 Hz=12 500 Hz=12
 the wheel turns the volume to 25
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=Loud [Update (off)] […] Volume=25 Game and voice=15 Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 Internal noise gate=Night [Revert (off)] Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=20 250 Hz=12 500 Hz=12
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=Loud [Update (off)] […] Volume=25 Game and voice=15 Turn off after=- (off) Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 [Revert (off)] Internal noise gate=Night Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=20 250 Hz=12 500 Hz=12
 the headset confirms the sidetone and the noise gate
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=Loud [Update (off)] […] Volume=25 Game and voice=15 Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 Internal noise gate=Night [Revert (off)] Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=20 250 Hz=12 500 Hz=12
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=Loud [Update (off)] […] Volume=25 Game and voice=15 Turn off after=- (off) Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 [Revert (off)] Internal noise gate=Night Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=20 250 Hz=12 500 Hz=12
 the phone app sets another equalizer
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=Loud • [Update] […] Volume=25 Game and voice=15 Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 Internal noise gate=Night [Revert] Equalizer preset=Other
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=Loud • [Update] […] Volume=25 Game and voice=15 Turn off after=- (off) Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 [Revert] Internal noise gate=Night Equalizer preset=Other
 the wheel turns the volume to 9 while the screen is read again
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=Loud • [Update] […] Volume=9 Game and voice=15 Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 Internal noise gate=Night [Revert] Equalizer preset=Other
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=Loud • [Update] […] Volume=9 Game and voice=15 Turn off after=- (off) Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 [Revert] Internal noise gate=Night Equalizer preset=Other
 the headset turns off
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=Loud • [Update] […] Volume=9 Game and voice=15 Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 Internal noise gate=Night [Revert] Equalizer preset=Other
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=Loud • [Update] […] Volume=9 Game and voice=15 Turn off after=- (off) Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 [Revert] Internal noise gate=Night Equalizer preset=Other
 opened again
 open
-  = status "As last heard from the headset, or sent to it" [Report] G-Lite preset=Loud • [Update] […] Volume=9 Game and voice=15 Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 Internal noise gate=Night [Revert] Equalizer preset=Other
+  = status "As last heard from the headset, or sent to it" [Report] G-Lite preset=Loud • [Update] […] Volume=9 Game and voice=15 Turn off after=- (off) Boom sidetone=100 Boom noise gate=Tournament Internal sidetone=0 [Revert] Internal noise gate=Night Equalizer preset=Other
 another, its volume and equalizer not known
 open
-  = status "Turn the headset off and on: it says its settings when it connects" [Report] G-Lite preset=– [New…] […] Volume=0 (off) Game and voice=0 (off) Boom sidetone=0 (off) Boom noise gate=- (off) Internal sidetone=0 (off) Internal noise gate=- (off) [Revert (off)] Equalizer preset=- (off)
+  = status "Turn the headset on: its settings show once it answers" [Report] G-Lite preset=– [New…] […] Volume=0 (off) Game and voice=0 (off) Turn off after=- (off) Boom sidetone=0 (off) Boom noise gate=- (off) Internal sidetone=0 (off) [Revert (off)] Internal noise gate=- (off) Equalizer preset=- (off) 31 Hz=12 (off) 63 Hz=12 (off) 125 Hz=12 (off) 250 Hz=12 (off) 500 Hz=12 (off)
 the headset turns off while the screen is read again, its volume never heard
-  = status "Turn the headset off and on: it says its settings when it connects" [Report] G-Lite preset=– [New…] […] Volume=0 Game and voice=0 (off) Boom sidetone=0 (off) Boom noise gate=- (off) Internal sidetone=0 (off) Internal noise gate=- (off) [Revert (off)] Equalizer preset=- (off)
+  = status "Turn the headset on: its settings show once it answers" [Report] G-Lite preset=– [New…] […] Volume=0 Game and voice=0 (off) Turn off after=- (off) Boom sidetone=0 (off) Boom noise gate=- (off) Internal sidetone=0 (off) [Revert (off)] Internal noise gate=- (off) Equalizer preset=- (off) 31 Hz=12 (off) 63 Hz=12 (off) 125 Hz=12 (off) 250 Hz=12 (off) 500 Hz=12 (off)
 it connects with its sidetone alone
-  = status "Turn the headset off and on: some settings aren't known yet" [Report] G-Lite preset=– [New…] […] Volume=0 Game and voice=0 (off) Boom sidetone=40 Boom noise gate=- (off) Internal sidetone=40 Internal noise gate=- (off) [Revert (off)] Equalizer preset=- (off)
+  = status "Turn the headset off and on: some settings aren't known yet" [Report] G-Lite preset=– [New…] […] Volume=0 Game and voice=0 (off) Turn off after=- (off) Boom sidetone=40 Boom noise gate=- (off) Internal sidetone=40 [Revert (off)] Internal noise gate=- (off) Equalizer preset=- (off) 31 Hz=12 (off) 63 Hz=12 (off) 125 Hz=12 (off) 250 Hz=12 (off) 500 Hz=12 (off)
 slide Volume 12
   0200 fn1  0C
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=0 (off) Boom sidetone=40 Boom noise gate=- (off) Internal sidetone=40 Internal noise gate=- (off) [Revert] Equalizer preset=- (off)
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=0 (off) Turn off after=- (off) Boom sidetone=40 Boom noise gate=- (off) Internal sidetone=40 [Revert] Internal noise gate=- (off) Equalizer preset=- (off) 31 Hz=12 (off) 63 Hz=12 (off) 125 Hz=12 (off) 250 Hz=12 (off) 500 Hz=12 (off)
 slide Boom sidetone 60
   0604 fn1  01 3C
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=0 (off) Boom sidetone=60 Boom noise gate=- (off) Internal sidetone=40 Internal noise gate=- (off) [Revert] Equalizer preset=- (off)
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=0 (off) Turn off after=- (off) Boom sidetone=60 Boom noise gate=- (off) Internal sidetone=40 [Revert] Internal noise gate=- (off) Equalizer preset=- (off) 31 Hz=12 (off) 63 Hz=12 (off) 125 Hz=12 (off) 250 Hz=12 (off) 500 Hz=12 (off)
 press Revert
   0604 fn1  01 28
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=0 (off) Boom sidetone=40 Boom noise gate=- (off) Internal sidetone=40 Internal noise gate=- (off) [Revert (off)] Equalizer preset=- (off)
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=– [New…] […] Volume=12 Game and voice=0 (off) Turn off after=- (off) Boom sidetone=40 Boom noise gate=- (off) Internal sidetone=40 [Revert (off)] Internal noise gate=- (off) Equalizer preset=- (off) 31 Hz=12 (off) 63 Hz=12 (off) 125 Hz=12 (off) 250 Hz=12 (off) 500 Hz=12 (off)
 the wheel turns the volume to 13
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=– [New…] […] Volume=13 Game and voice=0 (off) Boom sidetone=40 Boom noise gate=- (off) Internal sidetone=40 Internal noise gate=- (off) [Revert (off)] Equalizer preset=- (off)
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=– [New…] […] Volume=13 Game and voice=0 (off) Turn off after=- (off) Boom sidetone=40 Boom noise gate=- (off) Internal sidetone=40 [Revert (off)] Internal noise gate=- (off) Equalizer preset=- (off) 31 Hz=12 (off) 63 Hz=12 (off) 125 Hz=12 (off) 250 Hz=12 (off) 500 Hz=12 (off)
 the noise gate and the mix are heard, not the equalizer
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=– [New…] […] Volume=13 Game and voice=7 Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 Internal noise gate=Home [Revert (off)] Equalizer preset=Not known
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=– [New…] […] Volume=13 Game and voice=7 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Home Equalizer preset=Not known 31 Hz=12 (off) 63 Hz=12 (off) 125 Hz=12 (off) 250 Hz=12 (off) 500 Hz=12 (off)
 slide Game and voice 10
   0609 fn1  0A
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=– [New…] […] Volume=13 Game and voice=10 Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 Internal noise gate=Home [Revert] Equalizer preset=Not known
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=– [New…] […] Volume=13 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert] Internal noise gate=Home Equalizer preset=Not known 31 Hz=12 (off) 63 Hz=12 (off) 125 Hz=12 (off) 250 Hz=12 (off) 500 Hz=12 (off)
 pick Equalizer preset Custom
   0201 fn1  80
   0201 fn1  04
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=– [New…] […] Volume=13 Game and voice=10 Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 Internal noise gate=Home [Revert] Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=– [New…] […] Volume=13 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert] Internal noise gate=Home Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
 slide 63 Hz 15
   0201 fn1  04 00 1E
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=– [New…] […] Volume=13 Game and voice=10 Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 Internal noise gate=Home [Revert] Equalizer preset=Custom 31 Hz=12 63 Hz=15 125 Hz=12 250 Hz=12 500 Hz=12
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=– [New…] […] Volume=13 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert] Internal noise gate=Home Equalizer preset=Custom 31 Hz=12 63 Hz=15 125 Hz=12 250 Hz=12 500 Hz=12
 press Revert
   0609 fn1  07
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=– [New…] […] Volume=13 Game and voice=7 Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 Internal noise gate=Home [Revert (off)] Equalizer preset=Custom 31 Hz=12 63 Hz=15 125 Hz=12 250 Hz=12 500 Hz=12
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=– [New…] […] Volume=13 Game and voice=7 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Home Equalizer preset=Custom 31 Hz=12 63 Hz=15 125 Hz=12 250 Hz=12 500 Hz=12
 a preset without an equalizer
 open
-  = status "Turn the headset off and on: it says its settings when it connects" [Report] G-Lite preset=– [New…] […] Volume=0 (off) Game and voice=0 (off) Boom sidetone=0 (off) Boom noise gate=- (off) Internal sidetone=0 (off) Internal noise gate=- (off) [Revert (off)] Equalizer preset=- (off)
+  = status "Turn the headset on: its settings show once it answers" [Report] G-Lite preset=– [New…] […] Volume=0 (off) Game and voice=0 (off) Turn off after=- (off) Boom sidetone=0 (off) Boom noise gate=- (off) Internal sidetone=0 (off) [Revert (off)] Internal noise gate=- (off) Equalizer preset=- (off) 31 Hz=12 (off) 63 Hz=12 (off) 125 Hz=12 (off) 250 Hz=12 (off) 500 Hz=12 (off)
 all but the equalizer is heard
-  = status "Some settings aren't known, but can be changed" [Report] G-Lite preset=– [New…] […] Volume=16 Game and voice=10 Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 Internal noise gate=Off [Revert (off)] Equalizer preset=Not known
+  = status "Some settings aren't known, but can be changed" [Report] G-Lite preset=– [New…] […] Volume=16 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Not known 31 Hz=12 (off) 63 Hz=12 (off) 125 Hz=12 (off) 250 Hz=12 (off) 500 Hz=12 (off)
 menu More preset actions > Save as new preset…
   menu: Save as new preset… | Rename… (off) | Delete (off)
-  = status "Some settings aren't known, but can be changed" [Report] [Save] [Cancel] Volume=16 Game and voice=10 Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 Internal noise gate=Off [Revert (off)] Equalizer preset=Not known
+  = status "Some settings aren't known, but can be changed" [Report] [Save] [Cancel] Volume=16 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Not known 31 Hz=12 (off) 63 Hz=12 (off) 125 Hz=12 (off) 250 Hz=12 (off) 500 Hz=12 (off)
 type Quiet
-  = status "Some settings aren't known, but can be changed" [Report] [Save] [Cancel] Volume=16 Game and voice=10 Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 Internal noise gate=Off [Revert (off)] Equalizer preset=Not known
+  = status "Some settings aren't known, but can be changed" [Report] [Save] [Cancel] Volume=16 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Not known 31 Hz=12 (off) 63 Hz=12 (off) 125 Hz=12 (off) 250 Hz=12 (off) 500 Hz=12 (off)
 press Save
-  = status "Saved the preset Quiet" [Report] G-Lite preset=Quiet [Update (off)] […] Volume=16 Game and voice=10 Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 Internal noise gate=Off [Revert (off)] Equalizer preset=Not known
+  = status "Saved the preset Quiet" [Report] G-Lite preset=Quiet [Update (off)] […] Volume=16 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Not known 31 Hz=12 (off) 63 Hz=12 (off) 125 Hz=12 (off) 250 Hz=12 (off) 500 Hz=12 (off)
 pick Equalizer preset Footstep
   0201 fn1  81
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=Quiet • [Update] […] Volume=16 Game and voice=10 Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 Internal noise gate=Off [Revert] Equalizer preset=Footstep
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=Quiet • [Update] […] Volume=16 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert] Internal noise gate=Off Equalizer preset=Footstep
 press Revert changes
   0604 fn1  00 28
   0608 fn1
   0604 fn1  01 28
   0608 fn1  01
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=Quiet [Update (off)] […] Volume=16 Game and voice=10 Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 Internal noise gate=Off [Revert (off)] Equalizer preset=Footstep
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=Quiet [Update (off)] […] Volume=16 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Footstep
 the wheel turns the volume to 14
-  = status "Sent to the headset, which doesn't confirm it" [Report] G-Lite preset=Quiet [Update (off)] […] Volume=14 Game and voice=10 Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 Internal noise gate=Off [Revert (off)] Equalizer preset=Footstep
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=Quiet [Update (off)] […] Volume=14 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Footstep
+one that answers
+open
+  = status "Turn the headset on: its settings show once it answers" [Report] G-Lite preset=– [New…] […] Volume=0 (off) Game and voice=0 (off) Turn off after=- (off) Boom sidetone=0 (off) Boom noise gate=- (off) Internal sidetone=0 (off) [Revert (off)] Internal noise gate=- (off) Equalizer preset=- (off) 31 Hz=12 (off) 63 Hz=12 (off) 125 Hz=12 (off) 250 Hz=12 (off) 500 Hz=12 (off)
+the headset connects
+  = status "Matches the headset" [Report] G-Lite preset=– [New…] […] Volume=16 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+menu More preset actions > Save as new preset…
+  menu: Save as new preset… | Rename… (off) | Delete (off)
+  = status "Matches the headset" [Report] [Save] [Cancel] Volume=16 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+type Untimed
+  = status "Matches the headset" [Report] [Save] [Cancel] Volume=16 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+press Save
+  = status "Saved the preset Untimed" [Report] G-Lite preset=Untimed [Update (off)] […] Volume=16 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+another feature is at the timer's index
+  = status "Saved the preset Untimed" [Report] G-Lite preset=Untimed [Update (off)] […] Volume=16 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+it says where the timer is
+  0104 fn0
+  0200 fn0
+  0604 fn0
+  0608 fn0
+  0609 fn0
+  0108 fn0
+  = status "Saved the preset Untimed" [Report] G-Lite preset=Untimed [Update (off)] […] Volume=16 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+it answers the reads
+  0201 fn0
+  = status "Matches the headset" [Report] G-Lite preset=Untimed [Update (off)] […] Volume=31 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+and the equalizer's
+  = status "Matches the headset" [Report] G-Lite preset=Untimed • [Update] […] Volume=31 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert] Internal noise gate=Off Equalizer preset=Immersive
+pick Equalizer preset Custom
+  0201 fn1  80
+  0201 fn1  04
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=Untimed [Update (off)] […] Volume=31 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+it took it
+  0201 fn0
+  = status "Matches the headset" [Report] G-Lite preset=Untimed [Update (off)] […] Volume=31 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+and says it
+  = status "Matches the headset" [Report] G-Lite preset=Untimed [Update (off)] […] Volume=31 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+it says the timer
+  = status "Matches the headset" [Report] G-Lite preset=Untimed [Update (off)] […] Volume=31 Game and voice=10 Turn off after=30 min Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+pick Turn off after 60 min
+  0108 fn1  3C 3C
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=Untimed • [Update] […] Volume=31 Game and voice=10 Turn off after=60 min Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+it took it
+  0108 fn0
+  = status "Matches the headset" [Report] G-Lite preset=Untimed • [Update] […] Volume=31 Game and voice=10 Turn off after=60 min Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+the phone app sets 15 minutes
+  = status "Matches the headset" [Report] G-Lite preset=Untimed • [Update] […] Volume=31 Game and voice=10 Turn off after=15 min Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+pick Turn off after 60 min
+  0108 fn1  3C 3C
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=Untimed • [Update] […] Volume=31 Game and voice=10 Turn off after=60 min Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+the headset turns off
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=Untimed • [Update] […] Volume=31 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+the wheel, the headset on again
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=Untimed • [Update] […] Volume=16 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+it says where the timer is, and what it is
+  0104 fn0
+  0200 fn0
+  0604 fn0
+  0608 fn0
+  0609 fn0
+  0108 fn0
+  = status "Matches the headset" [Report] G-Lite preset=Untimed • [Update] […] Volume=16 Game and voice=10 Turn off after=60 min Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+pick Turn off after Never
+  0108 fn1
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=Untimed • [Update] […] Volume=16 Game and voice=10 Turn off after=Never Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+it refuses it
+  0108 fn0
+  = status "The headset refused the Turn off after time" (red) [Report] G-Lite preset=Untimed • [Update] […] Volume=16 Game and voice=10 Turn off after=60 min Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+menu More preset actions > Save as new preset…
+  menu: Save as new preset… | Rename… | Delete
+  = status "The headset refused the Turn off after time" (red) [Report] [Save] [Cancel] Volume=16 Game and voice=10 Turn off after=60 min Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+type An hour
+  = status "The headset refused the Turn off after time" (red) [Report] [Save] [Cancel] Volume=16 Game and voice=10 Turn off after=60 min Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+press Save
+  = status "Saved the preset An hour" [Report] G-Lite preset=An hour [Update (off)] […] Volume=16 Game and voice=10 Turn off after=60 min Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+pick Turn off after 15 min
+  0108 fn1  0F 0F
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=An hour • [Update] […] Volume=16 Game and voice=10 Turn off after=15 min Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+pick G-Lite preset Untimed
+  0604 fn1  00 28
+  0608 fn1
+  0604 fn1  01 28
+  0608 fn1  01
+  0201 fn1  80
+  0201 fn1  04
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=Untimed [Update (off)] […] Volume=16 Game and voice=10 Turn off after=15 min Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+pick G-Lite preset An hour
+  0604 fn1  00 28
+  0608 fn1
+  0604 fn1  01 28
+  0608 fn1  01
+  0108 fn1  0F 0F
+  0201 fn1  80
+  0201 fn1  04
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=An hour • [Update] […] Volume=16 Game and voice=10 Turn off after=15 min Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+press Revert changes
+  0604 fn1  00 28
+  0608 fn1
+  0604 fn1  01 28
+  0608 fn1  01
+  0108 fn1  3C 3C
+  0201 fn1  80
+  0201 fn1  04
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=An hour [Update (off)] […] Volume=16 Game and voice=10 Turn off after=60 min Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+that one opened again
+open
+  = status "As last heard from the headset, or sent to it" [Report] G-Lite preset=An hour [Update (off)] […] Volume=16 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+pick G-Lite preset Untimed
+  0604 fn1  00 28
+  0608 fn1
+  0604 fn1  01 28
+  0608 fn1  01
+  0201 fn1  80
+  0201 fn1  04
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=Untimed [Update (off)] […] Volume=16 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+pick G-Lite preset An hour
+  0604 fn1  00 28
+  0608 fn1
+  0604 fn1  01 28
+  0608 fn1  01
+  0201 fn1  80
+  0201 fn1  04
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=An hour [Update (off)] […] Volume=16 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+it says where the timer is, and that it's 30 minutes
+  0104 fn0
+  0200 fn0
+  0604 fn0
+  0608 fn0
+  0609 fn0
+  0108 fn0
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=An hour • [Update] […] Volume=16 Game and voice=10 Turn off after=30 min Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+pick Turn off after 15 min
+  0108 fn1  0F 0F
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=An hour • [Update] […] Volume=16 Game and voice=10 Turn off after=15 min Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+the timer is elsewhere
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=An hour • [Update] […] Volume=16 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert] Internal noise gate=Off Equalizer preset=- (off) 31 Hz=12 (off) 63 Hz=12 (off) 125 Hz=12 (off) 250 Hz=12 (off) 500 Hz=12 (off)
+the write is refused late
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=An hour • [Update] […] Volume=16 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert] Internal noise gate=Off Equalizer preset=- (off) 31 Hz=12 (off) 63 Hz=12 (off) 125 Hz=12 (off) 250 Hz=12 (off) 500 Hz=12 (off)
+an answer of the feature now there
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=An hour • [Update] […] Volume=16 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert] Internal noise gate=Off Equalizer preset=- (off) 31 Hz=12 (off) 63 Hz=12 (off) 125 Hz=12 (off) 250 Hz=12 (off) 500 Hz=12 (off)
+asked where the timer is: 1 times
+a preset without an equalizer, answered
+open
+  = status "Turn the headset on: its settings show once it answers" [Report] G-Lite preset=– [New…] […] Volume=0 (off) Game and voice=0 (off) Turn off after=- (off) Boom sidetone=0 (off) Boom noise gate=- (off) Internal sidetone=0 (off) [Revert (off)] Internal noise gate=- (off) Equalizer preset=- (off) 31 Hz=12 (off) 63 Hz=12 (off) 125 Hz=12 (off) 250 Hz=12 (off) 500 Hz=12 (off)
+the microphone mute is heard, not a setting
+  = status "Turn the headset on: its settings show once it answers" [Report] G-Lite preset=– [New…] […] Volume=0 (off) Game and voice=0 (off) Turn off after=- (off) Boom sidetone=0 (off) Boom noise gate=- (off) Internal sidetone=0 (off) [Revert (off)] Internal noise gate=- (off) Equalizer preset=- (off) 31 Hz=12 (off) 63 Hz=12 (off) 125 Hz=12 (off) 250 Hz=12 (off) 500 Hz=12 (off)
+all but the equalizer is heard
+  = status "Some settings aren't known, but can be changed" [Report] G-Lite preset=– [New…] […] Volume=16 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Not known 31 Hz=12 (off) 63 Hz=12 (off) 125 Hz=12 (off) 250 Hz=12 (off) 500 Hz=12 (off)
+menu More preset actions > Save as new preset…
+  menu: Save as new preset… | Rename… (off) | Delete (off)
+  = status "Some settings aren't known, but can be changed" [Report] [Save] [Cancel] Volume=16 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Not known 31 Hz=12 (off) 63 Hz=12 (off) 125 Hz=12 (off) 250 Hz=12 (off) 500 Hz=12 (off)
+type Quiet
+  = status "Some settings aren't known, but can be changed" [Report] [Save] [Cancel] Volume=16 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Not known 31 Hz=12 (off) 63 Hz=12 (off) 125 Hz=12 (off) 250 Hz=12 (off) 500 Hz=12 (off)
+press Save
+  = status "Saved the preset Quiet" [Report] G-Lite preset=Quiet [Update (off)] […] Volume=16 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Not known 31 Hz=12 (off) 63 Hz=12 (off) 125 Hz=12 (off) 250 Hz=12 (off) 500 Hz=12 (off)
+the equalizer is said
+  0201 fn0
+  = status "Matches the headset" [Report] G-Lite preset=Quiet [Update (off)] […] Volume=16 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Immersive
+press Game and voice
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=Quiet [Update (off)] […] Volume=16 Game and voice=15 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Immersive
+let go of Game and voice
+  0609 fn1  0F
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=Quiet [Update (off)] […] Volume=16 Game and voice=15 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Immersive
+a mix read before that comes after it
+  = status "Matches the headset" [Report] G-Lite preset=Quiet [Update (off)] […] Volume=16 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Immersive
+it took the mix, and says it
+  0609 fn0
+  = status "Matches the headset" [Report] G-Lite preset=Quiet [Update (off)] […] Volume=16 Game and voice=15 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Immersive
+two wheel steps while the screen is read again
+  = status "Matches the headset" [Report] G-Lite preset=Quiet [Update (off)] […] Volume=18 Game and voice=15 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Immersive
+asked where the timer is: 4 times
+that one opened again
+open
+  = status "As last heard from the headset, or sent to it" [Report] G-Lite preset=Quiet [Update (off)] […] Volume=18 Game and voice=15 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Immersive
+the equalizer is elsewhere
+  0104 fn0
+  0200 fn0
+  0604 fn0
+  0608 fn0
+  0609 fn0
+  0108 fn0
+  = status "Turn the headset off and on: some settings aren't known yet" [Report] G-Lite preset=Quiet [Update (off)] […] Volume=18 Game and voice=15 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=- (off) 31 Hz=12 (off) 63 Hz=12 (off) 125 Hz=12 (off) 250 Hz=12 (off) 500 Hz=12 (off)
+the known list again
+  0104 fn0
+  0200 fn0
+  0604 fn0
+  0608 fn0
+  0609 fn0
+  0108 fn0
+  0201 fn0
+  = status "Matches the headset" [Report] G-Lite preset=Quiet [Update (off)] […] Volume=18 Game and voice=15 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Immersive
+a change before the answers
+open
+  = status "Turn the headset on: its settings show once it answers" [Report] G-Lite preset=– [New…] […] Volume=0 (off) Game and voice=0 (off) Turn off after=- (off) Boom sidetone=0 (off) Boom noise gate=- (off) Internal sidetone=0 (off) [Revert (off)] Internal noise gate=- (off) Equalizer preset=- (off) 31 Hz=12 (off) 63 Hz=12 (off) 125 Hz=12 (off) 250 Hz=12 (off) 500 Hz=12 (off)
+the headset connects
+  = status "Matches the headset" [Report] G-Lite preset=– [New…] […] Volume=16 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert (off)] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+slide Volume 20
+  0200 fn1  14
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=– [New…] […] Volume=20 Game and voice=10 Turn off after=- (off) Boom sidetone=40 Boom noise gate=Off Internal sidetone=40 [Revert] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+it says another sidetone
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=– [New…] […] Volume=20 Game and voice=10 Turn off after=- (off) Boom sidetone=50 Boom noise gate=Off Internal sidetone=50 [Revert] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12
+press Revert
+  0200 fn1  10
+  = status "Sent to the headset, waiting for it to confirm" [Report] G-Lite preset=– [New…] […] Volume=16 Game and voice=10 Turn off after=- (off) Boom sidetone=50 Boom noise gate=Off Internal sidetone=50 [Revert (off)] Internal noise gate=Off Equalizer preset=Custom 31 Hz=12 63 Hz=12 125 Hz=12 250 Hz=12 500 Hz=12

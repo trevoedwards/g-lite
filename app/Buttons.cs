@@ -296,9 +296,10 @@ static class Bindings
                 }
             // The G305, G305 X SUPERLIGHT and G705's slots, from their factory bindings (docs/reports/g305-4074.txt,
             // g305xsuperlight-40bb.txt, g705-409d-20261207-1222.txt): Back, Forward and DPI cycle, the two thumb buttons and the one
-            // behind the wheel.
-            : wpid == 0x4074 || wpid == 0x40BB || wpid == 0x409D || found.Models.Contains("B046")
-                || hasUsbId("C07F") || hasUsbId("C080")
+            // behind the wheel. The G304 X LIGHTSPEED (40BC, C0A7 on its cable) has the same six, and
+            // its manual numbers them as the G305's does; its slots weren't seen (docs/newer-mice.md).
+            : wpid == 0x4074 || wpid == 0x40BB || wpid == 0x40BC || wpid == 0x409D || found.Models.Contains("B046")
+                || hasUsbId("C07F") || hasUsbId("C080") || hasUsbId("C0A7")
                 ? new[] { "Left button", "Right button", "Wheel click", "Thumb, back", "Thumb, front", "DPI button" }
             : hasUsbId("C07E")
                 ? new[] { "Left button", "Right button", "Wheel click", "Thumb, back", "Thumb, front", "Sniper", "DPI down", "DPI up" }
@@ -646,7 +647,7 @@ class ButtonRows
     }
 }
 
-// Sends a binding as input, for keys the device can't act on itself (the G510's and G19's G keys): down when the key goes down, up
+// Sends a binding as input, for keys the device can't act on itself (the G510's, G19's and G710+'s G keys): down when the key goes down, up
 // when it comes up. Clicks, keystrokes (with Ctrl, Shift, Alt and Win) and the media keys; anything else does nothing (Acts is false).
 // SendInput can't reach a window running as administrator unless G-Lite runs as one too.
 static class BindingInput

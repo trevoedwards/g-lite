@@ -74,7 +74,7 @@ For persistence questions record three separate observations: immediate visible 
 - Which G915 X PIDs correspond to wired/full-size/TKL/LIGHTSPEED and which virtual node produced the unconventional index observations?
 - Which 8071 ownership mode allows firmware idle behavior while host colors are visible on each keyboard? Treat logirgb's results as its tested-device observations, not a global answer.
 - Which newer 8101 writes are temporary file application, which activate stored files, and which actually modify user flash?
-- Can G735 use an existing Centurion or HID++-like transport, or does it need a separate implementation?
+- G735: its transport is known, Centurion in frames of its own ([g735.md](g735.md)). Which features answer for its sidetone, timer and equalizer?
 - Which legacy keyboard control interfaces are available through standard Windows HID without replacing the normal keyboard driver?
 - Which new products are configurable only through host processing versus hardware state? Blue VO!CE, surround audio and app integrations need independent treatment.
 

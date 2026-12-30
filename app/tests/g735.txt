@@ -1,0 +1,118 @@
+open
+  0604 fn0
+  0604 fn2
+  0108 fn0
+  = status "Matches the headset" [Report] G-Lite preset=– [New…] […] Sidetone=4 [Test] Effect=Headset's own Turn off after=30 min [Revert (off)]
+press Sidetone
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=6 [Test] Effect=Headset's own Turn off after=30 min [Revert]
+drag Sidetone
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=9 [Test] Effect=Headset's own Turn off after=30 min [Revert]
+let go of Sidetone
+  0604 fn1  01 FF 09
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=9 [Test] Effect=Headset's own Turn off after=30 min [Revert]
+pick Turn off after 15 min
+  0108 fn0
+  0108 fn1  0F 01 10
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=9 [Test] Effect=Headset's own Turn off after=15 min [Revert]
+pick Effect Static
+  0634 fn1  02
+  0600 fn5  01 03 05
+  0600 fn1  FF 05 00 00 00 00 00 00 00 00 00 00 01
+  0635 fn1  00 FF FF FF 01 FF FF FF FF 00 00 00 FF
+  0635 fn7  01
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=9 [Test] Effect=Static <Zone 1 color FFFFFF> <Zone 2 color FFFFFF> Turn off after=15 min [Revert]
+press Zone 1 color FF2020
+  0634 fn1  02
+  0600 fn5  01 03 05
+  0600 fn1  FF 05 00 00 00 00 00 00 00 00 00 00 01
+  0635 fn1  00 FF 20 20 01 FF FF FF FF 00 00 00 FF
+  0635 fn7  01
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=9 [Test] Effect=Static <Zone 1 color FF2020> <Zone 2 color FFFFFF> Turn off after=15 min [Revert]
+press Zone 2 color 3080FF
+  0634 fn1  02
+  0600 fn5  01 03 05
+  0600 fn1  FF 05 00 00 00 00 00 00 00 00 00 00 01
+  0635 fn1  00 FF 20 20 01 30 80 FF FF 00 00 00 FF
+  0635 fn7  01
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=9 [Test] Effect=Static <Zone 1 color FF2020> <Zone 2 color 3080FF> Turn off after=15 min [Revert]
+check the headset's settings
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=9 [Test] Effect=Static <Zone 1 color FF2020> <Zone 2 color 3080FF> Turn off after=15 min [Revert]
+menu More preset actions > Save as new preset…
+  menu: Save as new preset… | Rename… (off) | Delete (off)
+  = status "Applied to the headset" [Report] [Save] [Cancel] Sidetone=9 [Test] Effect=Static <Zone 1 color FF2020> <Zone 2 color 3080FF> Turn off after=15 min [Revert]
+type Red and blue
+  = status "Applied to the headset" [Report] [Save] [Cancel] Sidetone=9 [Test] Effect=Static <Zone 1 color FF2020> <Zone 2 color 3080FF> Turn off after=15 min [Revert]
+press Save
+  = status "Saved the preset Red and blue" [Report] G-Lite preset=Red and blue [Update (off)] […] Sidetone=9 [Test] Effect=Static <Zone 1 color FF2020> <Zone 2 color 3080FF> Turn off after=15 min [Revert (off)]
+pick Effect Off
+  0634 fn1  02
+  0600 fn5  01 03 05
+  0600 fn1  FF 05 00 00 00 00 00 00 00 00 00 00 01
+  0635 fn1  00 00 00 00 01 00 00 00 FF 00 00 00 FF
+  0635 fn7  01
+  = status "Applied to the headset" [Report] G-Lite preset=Red and blue • [Update] […] Sidetone=9 [Test] Effect=Off Turn off after=15 min [Revert]
+check the lights are off
+  = status "Applied to the headset" [Report] G-Lite preset=Red and blue • [Update] […] Sidetone=9 [Test] Effect=Off Turn off after=15 min [Revert]
+press Revert changes
+  0634 fn1  02
+  0600 fn5  01 03 05
+  0600 fn1  FF 05 00 00 00 00 00 00 00 00 00 00 01
+  0635 fn1  00 FF 20 20 01 30 80 FF FF 00 00 00 FF
+  0635 fn7  01
+  = status "Applied to the headset" [Report] G-Lite preset=Red and blue [Update (off)] […] Sidetone=9 [Test] Effect=Static <Zone 1 color FF2020> <Zone 2 color 3080FF> Turn off after=15 min [Revert (off)]
+the headset turns off
+  = status "Applied to the headset" [Report] G-Lite preset=Red and blue [Update (off)] […] Sidetone=9 [Test] Effect=Static <Zone 1 color FF2020> <Zone 2 color 3080FF> Turn off after=15 min [Revert (off)]
+the headset turns on
+  0634 fn1  02
+  0600 fn5  01 03 05
+  0600 fn1  FF 05 00 00 00 00 00 00 00 00 00 00 01
+  0635 fn1  00 FF 20 20 01 30 80 FF FF 00 00 00 FF
+  0635 fn7  01
+  = status "Applied to the headset" [Report] G-Lite preset=Red and blue [Update (off)] […] Sidetone=9 [Test] Effect=Static <Zone 1 color FF2020> <Zone 2 color 3080FF> Turn off after=15 min [Revert (off)]
+check the light was sent again
+  = status "Applied to the headset" [Report] G-Lite preset=Red and blue [Update (off)] […] Sidetone=9 [Test] Effect=Static <Zone 1 color FF2020> <Zone 2 color 3080FF> Turn off after=15 min [Revert (off)]
+the screen is read again
+  0604 fn0
+  0604 fn2
+  0108 fn0
+  = status "Matches the headset" [Report] G-Lite preset=Red and blue [Update (off)] […] Sidetone=9 [Test] Effect=Static <Zone 1 color FF2020> <Zone 2 color 3080FF> Turn off after=15 min [Revert (off)]
+pick Effect Headset's own
+  0600 fn5  01
+  0634 fn1  01
+  = status "Applied to the headset" [Report] G-Lite preset=Red and blue • [Update] […] Sidetone=9 [Test] Effect=Headset's own Turn off after=15 min [Revert]
+check the light was given back
+  = status "Applied to the headset" [Report] G-Lite preset=Red and blue • [Update] […] Sidetone=9 [Test] Effect=Headset's own Turn off after=15 min [Revert]
+pick Effect Static
+  0634 fn1  02
+  0600 fn5  01 03 05
+  0600 fn1  FF 05 00 00 00 00 00 00 00 00 00 00 01
+  0635 fn1  00 FF FF FF 01 FF FF FF FF 00 00 00 FF
+  0635 fn7  01
+  = status "Applied to the headset" [Report] G-Lite preset=Red and blue • [Update] […] Sidetone=9 [Test] Effect=Static <Zone 1 color FFFFFF> <Zone 2 color FFFFFF> Turn off after=15 min [Revert]
+G-Lite quits
+  0600 fn5  01
+  0634 fn1  01
+  = status "Applied to the headset" [Report] G-Lite preset=Red and blue • [Update] […] Sidetone=9 [Test] Effect=Static <Zone 1 color FFFFFF> <Zone 2 color FFFFFF> Turn off after=15 min [Revert]
+check the light was given back
+  = status "Applied to the headset" [Report] G-Lite preset=Red and blue • [Update] […] Sidetone=9 [Test] Effect=Static <Zone 1 color FFFFFF> <Zone 2 color FFFFFF> Turn off after=15 min [Revert]
+the screen is read again
+  0604 fn0
+  0604 fn2
+  0108 fn0
+  = status "Matches the headset" [Report] G-Lite preset=Red and blue • [Update] […] Sidetone=9 [Test] Effect=Headset's own Turn off after=15 min [Revert]
+the headset refuses the lights
+  = status "Matches the headset" [Report] G-Lite preset=Red and blue • [Update] […] Sidetone=9 [Test] Effect=Headset's own Turn off after=15 min [Revert]
+pick Effect Static
+  0634 fn1  02
+  0600 fn5  01 03 05
+  0600 fn1  FF 05 00 00 00 00 00 00 00 00 00 00 01
+  0635 fn1  00 FF FF FF 01 FF FF FF FF 00 00 00 FF
+  0600 fn5  01
+  0634 fn1  01
+  0104 fn0
+  = status "Centurion error 0x0b (feature 14, fn 1)" (red) [Report] G-Lite preset=Red and blue • [Update] […] Sidetone=9 [Test] Effect=Headset's own Turn off after=15 min [Revert]
+check the light was given back
+  = status "Centurion error 0x0b (feature 14, fn 1)" (red) [Report] G-Lite preset=Red and blue • [Update] […] Sidetone=9 [Test] Effect=Headset's own Turn off after=15 min [Revert]
+the headset turns off and the screen is read again
+  0604 fn0
+  = status "The headset didn't answer. Is it on?" [Report] G-Lite preset=Red and blue • [Update] […] Sidetone=9 [Test] Effect=Headset's own Turn off after=15 min [Try again] [Revert]

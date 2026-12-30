@@ -11,24 +11,31 @@ class G510Settings
 
     public bool On = true;
     public int Color = 0xFFFFFF, Bright = 100, Effect = Static, Period = 5000;
+    // The G710+'s two zones in place of the colour and effects, each 0 (off) to G710Lighting.Brightest; -1 on the others.
+    public int GamingLevel = -1, OtherLevel = -1;
 
     public G510Settings Clone() { return (G510Settings)MemberwiseClone(); }
 
     public bool Same(G510Settings other)
     {
         return other != null && On == other.On && Color == other.Color && Bright == other.Bright && Effect == other.Effect
-            && (Effect == Static || Period == other.Period);
+            && (Effect == Static || Period == other.Period) && GamingLevel == other.GamingLevel && OtherLevel == other.OtherLevel;
     }
 
     public string ToText()
     {
+        if (GamingLevel >= 0) return "levels," + GamingLevel + "," + OtherLevel;
         return (On ? 1 : 0) + "," + Color.ToString("X6") + "," + Bright + (Effect == Static ? "" : "," + Effect + "," + Period);
     }
 
     public static G510Settings FromText(string text)
     {
         var parts = (text ?? "").Split(',');
-        int color, bright, effect = Static, period = 5000;
+        int color, bright, effect = Static, period = 5000, gaming, other;
+        if (parts[0] == "levels")
+            return parts.Length == 3 && int.TryParse(parts[1], out gaming) && int.TryParse(parts[2], out other)
+                && gaming >= 0 && gaming <= G710Lighting.Brightest && other >= 0 && other <= G710Lighting.Brightest
+                ? new G510Settings { GamingLevel = gaming, OtherLevel = other } : null;
         if (parts.Length < 3 || !int.TryParse(parts[1], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out color)
             || !int.TryParse(parts[2], out bright))
             return null;
@@ -47,14 +54,23 @@ class G510Settings
 }
 
 // What differs between the keyboards G510Page drives. The G19 works like the G510 on its vendor collection, with other report ids:
-// colour 07 and M key lights 05 (docs/G19.md, from G19Control's measurements, facts only).
+// colour 07 and M key lights 05 (docs/G19.md, from G19Control's measurements, facts only). The G710+ has a white light in two zones of
+// five levels each (G710Lighting, docs/research/g710.md).
 class G510Model
 {
     public string Layout;
     public byte Backlight, BankLights, KeysReport;
+    // M1 to M3's bits in the BankLights report.
+    public byte[] BankBits = { 0x80, 0x40, 0x20 };
     public int GKeys;
-    // Only the G510's Game mode switch is known to be in an input report (03).
+    // Where the Game mode switch is read: the G510's in an input report (03), the G710+'s in a feature report (05). The G19's isn't known.
     public bool ReadsGameSwitch;
+    // The light is two levels, not a colour.
+    public bool HasLevels;
+    // What an unbound G key types by itself, for the Bindings view; null when it types nothing.
+    public string TypedByDefault;
+    // The G710+ keeps what each G key types (G710Keys), so G-Lite turns off the keys it acts on there.
+    public bool HasTypedKeys;
     // The G19 types F1 to F12 along with its G keys (FunctionKeyGuard). Its unbound keys are left to do that, so their row says Default;
     // Disabled (G510Keys.Disabled) swallows the F key and sends nothing.
     public bool TypesFunctionKeys;
@@ -68,25 +84,37 @@ class G510Model
     public static readonly G510Model G19 = new G510Model
     {
         Layout = "g19.json", Backlight = 0x07, BankLights = 0x05, KeysReport = 0x02, GKeys = 12, TypesFunctionKeys = true,
-        Actions = Bindings.KeyboardActions
-            .SelectMany(action => action.Bytes.SequenceEqual(G510Keys.Unbound)
-                ? new[] { new ButtonAction("Default", "80000000"), new ButtonAction("Disabled", "90000000") }
-                : new[] { action }).ToArray()
+        TypedByDefault = "the F key", Actions = WithDefault()
+    };
+    public static readonly G510Model G710 = new G510Model
+    {
+        Layout = "g710.json", BankLights = 0x06, BankBits = new byte[] { 0x10, 0x20, 0x40 }, KeysReport = 0x03, GKeys = 6,
+        ReadsGameSwitch = true, HasLevels = true, HasTypedKeys = true, TypedByDefault = "1 to 6", Actions = WithDefault()
     };
 
-    public static G510Model For(FoundDevice found) { return found.IsG19 ? G19 : G510; }
+    // For G keys that type something by themselves: Default (left to it) and Disabled in Disabled's place.
+    static ButtonAction[] WithDefault()
+    {
+        return Bindings.KeyboardActions
+            .SelectMany(action => action.Bytes.SequenceEqual(G510Keys.Unbound)
+                ? new[] { new ButtonAction("Default", "80000000"), new ButtonAction("Disabled", "90000000") }
+                : new[] { action }).ToArray();
+    }
 
-    // Whether G-Lite takes a G key bound to this: to send it, or on the G19 to swallow its F key for Disabled.
+    public static G510Model For(FoundDevice found) { return found.IsG19 ? G19 : found.IsG710 ? G710 : G510; }
+
+    // Whether G-Lite takes a G key bound to this: to send it, or for Disabled to stop what the key types by itself.
     public bool Handles(byte[] binding)
     {
-        return BindingInput.Acts(binding) || (TypesFunctionKeys && binding != null && binding.SequenceEqual(G510Keys.Disabled));
+        return BindingInput.Acts(binding) || (TypedByDefault != null && binding != null && binding.SequenceEqual(G510Keys.Disabled));
     }
 
     public string[] Names { get { return Enumerable.Range(1, GKeys).Select(number => "G" + number).ToArray(); } }
 
     // The G keys down and the M keys (M1 to M3) down in an input report, as bits; false for another report. The G510's report 03
     // (hid-lg-g15): G1–G16 in bytes 1 and 2, G17 and G18 byte 3 bits 0 and 1, M1–M3 byte 3 bits 4 to 6. The G19's report 02 (G19Control):
-    // bytes 1 and 2 little endian, G1–G12 bits 0 to 11, M1–M3 bits 12 to 14.
+    // bytes 1 and 2 little endian, G1–G12 bits 0 to 11, M1–M3 bits 12 to 14. The G710+'s report 03 (g710-keys): G1–G6 byte 1 bits 0
+    // to 5, M1–M3 byte 2 bits 4 to 6.
     public bool Decode(byte[] report, int length, out int keys, out int banks)
     {
         keys = banks = 0;
@@ -96,6 +124,11 @@ class G510Model
             int value = report[1] | report[2] << 8;
             keys = value & 0xFFF;
             banks = value >> 12 & 7;
+        }
+        else if (HasTypedKeys)
+        {
+            keys = report[1] & 0x3F;
+            banks = report[2] >> 4 & 7;
         }
         else
         {
@@ -117,6 +150,22 @@ static class G510Lighting
         return report[1] << 16 | report[2] << 8 | report[3];
     }
 
+    // The light the keyboard shows now, as settings.
+    // exact: false when it's between the G710+'s levels.
+    public static G510Settings Shown(Hidpp hidpp, G510Model model, out bool exact)
+    {
+        exact = true;
+        if (model.HasLevels) return G710Lighting.Read(hidpp, out exact);
+        int color = Read(hidpp, model);
+        return new G510Settings { On = color != 0, Color = color == 0 ? 0xFFFFFF : color };
+    }
+
+    // Breathe and Cycle are sent frame by frame instead (Set).
+    public static void Send(Hidpp hidpp, G510Model model, G510Settings want)
+    {
+        if (model.HasLevels) G710Lighting.Set(hidpp, want); else Set(hidpp, model, Frame(want, 0));
+    }
+
     static int Scale(int color, double factor)
     {
         return (int)((color >> 16 & 0xFF) * factor) << 16 | (int)((color >> 8 & 0xFF) * factor) << 8 | (int)((color & 0xFF) * factor);
@@ -135,6 +184,54 @@ static class G510Lighting
     {
         var report = new[] { model.Backlight, (byte)(color >> 16), (byte)(color >> 8), (byte)color };
         if (quiet) hidpp.SetFeatureUnlogged(report); else hidpp.SetFeature(report);
+    }
+}
+
+// The G710+'s light: WASD and the arrow keys, and the other keys, each at one of five levels, which the keyboard counts from 0, the
+// brightest, to 4, off. From g710-keys' captures and the other projects in docs/research/g710.md.
+static class G710Lighting
+{
+    public const int Brightest = 4;
+    // Feature report 07's value for each level, off first.
+    static readonly int[] Values = { 0, 0x01DF, 0x07DF, 0x118F, 0x2000 };
+
+    static int Level(int value)
+    {
+        return Enumerable.Range(0, Values.Length).OrderBy(level => Math.Abs(Values[level] - value)).First();
+    }
+
+    // 07 is the light as it is, 08 reads back the levels it starts with. LGS writes 07, which can hold values between the levels: the
+    // nearest one is shown. G-Lite never writes 07: the keyboard's light buttons no longer match the light after it.
+    public static G510Settings Read(Hidpp hidpp, out bool exact)
+    {
+        var report = hidpp.GetFeature(0x07);
+        int gaming = report[1] | report[2] << 8, other = report[3] | report[4] << 8;
+        exact = Values.Contains(gaming) && Values.Contains(other);
+        return new G510Settings { GamingLevel = Level(gaming), OtherLevel = Level(other) };
+    }
+
+    public static void Set(Hidpp hidpp, G510Settings want)
+    {
+        hidpp.SetFeature(0x08, (byte)(Brightest - want.GamingLevel), (byte)(Brightest - want.OtherLevel), 0x00);
+    }
+
+    // Input report 04, sent when one of the keyboard's two light buttons is pressed and when Game mode changes. It holds the levels, but
+    // 07 has them by then, and is still right when G-Lite set the light since.
+    public static bool Changed(byte[] report, int length) { return length > 0 && report[0] == 0x04; }
+}
+
+// What the G710+'s G keys type: a key usage each in feature report 09 (bytes 1 to 6, the other six 0), 1 to 6 from the moment it's
+// plugged in, 0 for nothing. Input report 03 says which are down either way.
+static class G710Keys
+{
+    // null for the keyboard's own.
+    public static byte[] Table(byte[][] bindings)
+    {
+        var report = new byte[13];
+        report[0] = 0x09;
+        for (int key = 0; key < G510Model.G710.GKeys; key++)
+            report[key + 1] = bindings != null && G510Model.G710.Handles(bindings[key]) ? (byte)0 : (byte)(0x1E + key);
+        return report;
     }
 }
 
@@ -169,27 +266,29 @@ static class G510Keys
     }
 
     // Feature 0x04 lights the M keys, one bit each: M1 0x80, M2 0x40, M3 0x20, MR 0x10 (hid-lg-g15; its report reads 80). The G19's
-    // is 0x05, with the same bits.
-    public static void LightBank(Hidpp hidpp, G510Model model, int bank) { hidpp.SetFeature(model.BankLights, (byte)(0x80 >> bank)); }
+    // is 0x05, with the same bits. The G710+'s is 0x06: M1 0x10, M2 0x20, M3 0x40, MR 0x80.
+    public static void LightBank(Hidpp hidpp, G510Model model, int bank) { hidpp.SetFeature(model.BankLights, model.BankBits[bank]); }
 
     // The M key lit, or fallback when none of M1 to M3 is.
     public static int LitBank(Hidpp hidpp, G510Model model, int fallback)
     {
         int mask = hidpp.GetFeature(model.BankLights)[1];
-        for (int bank = 0; bank < Banks; bank++) if ((mask & 0x80 >> bank) != 0) return bank;
+        for (int bank = 0; bank < Banks; bank++) if ((mask & model.BankBits[bank]) != 0) return bank;
         return fallback;
     }
 
     // Asked for once (GET_REPORT), not listened to.
-    public static bool GameMode(Hidpp hidpp)
+    public static bool GameMode(Hidpp hidpp, G510Model model)
     {
+        if (model.HasLevels) return hidpp.GetFeature(0x05)[1] != 0;
         var report = hidpp.GetInput(KeysReport);
         if (report.Length < 4) throw new System.IO.IOException("Input report " + KeysReport.ToString("X2") + " is too short");
         return (report[3] & 0x04) != 0;
     }
 }
 
-// Reads the G keys' input report while G-Lite runs (G510Model.Decode) and says what changed: a G key down or up, an M key pressed.
+// Reads the G keys' input report while G-Lite runs (G510Model.Decode) and says what changed: a G key down or up, an M key pressed, the
+// light set on the G710+ itself.
 // Overlapped reads, so no thread waits between key presses; the callbacks run on a thread pool thread. It ends when the keyboard goes
 // away.
 class GKeyListener : IDisposable
@@ -197,7 +296,7 @@ class GKeyListener : IDisposable
     readonly FileStream stream;
     volatile bool done;
 
-    public GKeyListener(string path, G510Model model, Action<int, bool> gKey, Action<int> mKey, Action<string> ended)
+    public GKeyListener(string path, G510Model model, Action<int, bool> gKey, Action<int> mKey, Action light, Action<string> ended)
     {
         var handle = Devices.Open(path);
         if (handle.IsInvalid) throw new IOException("Can't listen to the G keys (error " + Marshal.GetLastWin32Error() + ")");
@@ -205,12 +304,12 @@ class GKeyListener : IDisposable
         // tap's release could be lost with its key left held.
         reportLength = Hidpp.InputLength(handle);
         stream = new FileStream(handle, FileAccess.ReadWrite, 1, true);
-        Listen(model, gKey, mKey, ended);
+        Listen(model, gKey, mKey, light, ended);
     }
 
     readonly int reportLength;
 
-    async void Listen(G510Model model, Action<int, bool> gKey, Action<int> mKey, Action<string> ended)
+    async void Listen(G510Model model, Action<int, bool> gKey, Action<int> mKey, Action light, Action<string> ended)
     {
         var buffer = new byte[Math.Max(4, reportLength)];
         int keysDown = 0, banksDown = 0;
@@ -221,7 +320,12 @@ class GKeyListener : IDisposable
             try { read = await stream.ReadAsync(buffer, 0, buffer.Length).ConfigureAwait(false); }
             catch (Exception ex) { why = ex.Message; break; }
             if (read <= 0) break;
-            if (!model.Decode(buffer, read, out keys, out banks)) continue;
+            if (!model.Decode(buffer, read, out keys, out banks))
+            {
+                try { if (model.HasLevels && G710Lighting.Changed(buffer, read)) light(); }
+                catch (Exception ex) { Log.Add("G keys", "error", ex.Message); }
+                continue;
+            }
             try
             {
                 for (int key = 0; key < model.GKeys; key++)

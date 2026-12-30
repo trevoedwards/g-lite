@@ -1117,6 +1117,58 @@ static class Traces
         }
     }
 
+    // The G710+ on the G510's screen: two light levels, its own light buttons, and what its G keys type turned off for the bound ones.
+    static string G710()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|g710", Name = "G710 Gaming Keyboard", Kind = "keyboard", Link = "USB", Index = 0xFF,
+            PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_c24d&mi_01&col03"
+        };
+        var keyboard = FakeG510.G710();
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, keyboard)))
+        {
+            var page = (G510Page)script.Page;
+            script.Do("The keyboard's light button: other keys 50%", () =>
+            {
+                keyboard.Features[0x07] = new byte[] { 0x07, 0x00, 0x20, 0xDF, 0x07 };
+                page.LightSetOnKeyboard();
+            });
+            script.Pick("M key", "M2");
+            script.Pick("WASD and arrows", "50%");
+            script.Pick("Other keys", "Off");
+            script.Menu("More preset actions", "Save as new preset…");
+            script.Type("Night");
+            script.Press("Save");
+            script.Do("The keyboard's light button: other keys 100%", () =>
+            {
+                keyboard.Features[0x07] = new byte[] { 0x07, 0xDF, 0x07, 0x00, 0x20 };
+                page.LightSetOnKeyboard();
+            });
+            script.Do("Game mode on, the light as it was", () => page.LightSetOnKeyboard());
+            script.Pick("M key", "M1");
+            script.Pick("View", "Bindings");
+            script.Pick("G2", "Volume up");
+            script.Pick("G6", "Disabled");
+            script.Pick("M key", "M2");
+            script.Pick("M key", "M1");
+            script.Press("Reset the G keys");
+            script.Pick("G1", "Mute");
+            script.Pick("View", "Game");
+            script.Pick("View", "Settings");
+            script.Pick("G-Lite preset", "Night");
+            script.Pick("M key", "M2");
+            script.Press("Revert changes");
+            script.Do("The keyboard is read again", () => page.Load());
+            script.Pick("View", "Bindings");
+            script.Pick("G3", "Mute");
+            script.Do("The next write of what the G keys type fails", () => keyboard.FailsOnce = 0x09);
+            script.Press("Reset the G keys");
+            script.Do("G-Lite quits", () => page.ToOnboard());
+            return script.Text;
+        }
+    }
+
     // The G29: its commands, its buttons and Windows' calibration, from input reports.
     static string G29()
     {
@@ -2663,6 +2715,52 @@ static class Traces
         }
     }
 
+    // Each LED saved on a G502 X PLUS on its cable (EffectStore): asked to press again first, uploaded to an empty slot and read back, then the profile
+    // plays it; kept in a preset, which a new page finds unchanged; an upload the mouse stops leaves the profile and brings the live colours back; over the receiver it stays live.
+    static string EachLedStored()
+    {
+        var output = "";
+        foreach (bool wired in new[] { true, false })
+        {
+            var found = new FoundDevice
+            {
+                Key = wired ? "trace|eachled" : "trace|eachledradio", Name = "G502 X PLUS", Kind = "mouse", Link = wired ? "USB" : "LIGHTSPEED", Index = (byte)(wired ? 0xFF : 1),
+                WirelessId = wired ? 0 : 0x4099, Models = wired ? "USB C095" : "",
+                Features = new[] { 0x0001, 0x0003, 0x0005, 0x00D0, 0x1004, 0x2121, 0x2201, 0x8060, 0x8071, 0x8081, 0x8100 }
+            };
+            var device = FakeMouse.G502XPlus(wired);
+            using (var script = Begin(() => DeviceTable.For(found).Make(found, device)))
+            {
+                script.Pick("Effect", "Each LED");
+                script.Press("Color FF2020");
+                if (wired)
+                {
+                    script.Menu("More preset actions", "Save as new preset…");
+                    script.Type("Strip");
+                    script.Press("Save");
+                    script.Press("Save to P1");
+                    script.Press("Save to P1");
+                }
+                output += (wired ? "on its cable\n" : "through its receiver\n") + script.Text;
+            }
+            if (!wired) continue;
+            using (var script = Begin(() => DeviceTable.For(found).Make(found, device)))
+            {
+                script.Pick("LED", "2");
+                script.Press("Color 30D050");
+                device.FailsAtPacket = 5;
+                script.Press("Save to P1");
+                script.Press("Save to P1");
+                device.FailsAtPacket = -1;
+                script.Press("Save to P1");
+                script.Pick("Effect", "Static");
+                script.Press("Save to P1");
+                output += "a new page\n" + script.Text;
+            }
+        }
+        return output;
+    }
+
     // The G705 (docs/reports/g705-409d-20261207-1222.txt), format 5 like the G502 X PLUS but one profile: it opens on its factory
     // light (0x18 and 0x19) picked as Immerse; the G305's button names, the shutdown effect turned off though its read is refused,
     // the Power rows named for its lights, Immerse saved back from the factory profile, Static then the smooth Cycle (0x15) saved in
@@ -3909,7 +4007,105 @@ static class Traces
             script.Pick("Equalizer preset", "Footstep");
             script.Press("Revert changes");
             script.Do("the wheel turns the volume to 14", () => page.Heard(message("07000E00")));
-            return first + "a preset without an equalizer\n" + script.Text;
+            first += "a preset without an equalizer\n" + script.Text;
+        }
+        // One that answers: Turn off after shows once it said where it is and what it is.
+        found.Name = "ASTRO A30 fourth";
+        var headset = new FakeA30();
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, headset)))
+        {
+            var page = (A30Page)script.Page;
+            script.Do("the headset connects", () => { foreach (var text in FakeA30.Connecting) page.Heard(message(text)); });
+            script.Menu("More preset actions", "Save as new preset…");
+            script.Type("Untimed");
+            script.Press("Save");
+            script.Do("another feature is at the timer's index", () => page.Heard(message("000E0C")));
+            script.Do("it says where the timer is", () => page.Heard(message("000C0C")));
+            // As in a30-004f-20261230-1546.txt.
+            script.Do("it answers the reads", () =>
+            {
+                foreach (var text in new[] { "020E403C00", "070E1F00", "080E0200280128", "090E0200000100", "0A0E0A", "000A0E" }) page.Heard(message(text));
+            });
+            script.Do("and the equalizer's", () => page.Heard(message("0E0E800000000000")));
+            script.Pick("Equalizer preset", "Custom");
+            script.Do("it took it", () => page.Heard(message("0E1E")));
+            script.Do("and says it", () => page.Heard(message("0E0E040000000000")));
+            script.Do("it says the timer", () => page.Heard(message("0C0E1E1E")));
+            script.Pick("Turn off after", "60 min");
+            script.Do("it took it", () => page.Heard(message("0C1E3C3C")));
+            script.Do("the phone app sets 15 minutes", () => page.Heard(message("0C000F0F")));
+            script.Pick("Turn off after", "60 min");
+            script.Do("the headset turns off", () => page.Heard(message("07001F01")));
+            script.Do("the wheel, the headset on again", () => page.Heard(message("07001000")));
+            script.Do("it says where the timer is, and what it is", () => { page.Heard(message("000C0C")); page.Heard(message("0C0E3C3C")); });
+            script.Pick("Turn off after", "Never");
+            script.Do("it refuses it", () => page.Heard(message("FF0C1E05")));
+            script.Menu("More preset actions", "Save as new preset…");
+            script.Type("An hour");
+            script.Press("Save");
+            script.Pick("Turn off after", "15 min");
+            script.Pick("G-Lite preset", "Untimed");
+            // With its unsaved 15 minutes, which Revert takes back.
+            script.Pick("G-Lite preset", "An hour");
+            script.Press("Revert changes");
+            first += "one that answers\n" + script.Text;
+        }
+        // Remembered, but not said again yet: not written, by hand or by the preset. Then a firmware update moved it.
+        headset = new FakeA30();
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, headset)))
+        {
+            var page = (A30Page)script.Page;
+            script.Pick("G-Lite preset", "Untimed");
+            script.Pick("G-Lite preset", "An hour");
+            script.Do("it says where the timer is, and that it's 30 minutes", () => { page.Heard(message("000C0C")); page.Heard(message("0C0E1E1E")); });
+            script.Pick("Turn off after", "15 min");
+            script.Do("the timer is elsewhere", () => page.Heard(message("000C0D")));
+            script.Do("the write is refused late", () => page.Heard(message("FF0C1E05")));
+            script.Do("an answer of the feature now there", () => page.Heard(message("0C0E0505")));
+            // Lookups aren't in a trace: one when the screen opened.
+            first += "that one opened again\n" + script.Text + "asked where the timer is: " + headset.Asked.Count(frame => frame[16] == 0 && frame[17] == A30Dongle.SleepLookupId) + " times\n";
+        }
+        // A preset saved before the equalizer was known still matches once it is, and isn't sent at the next start.
+        found.Name = "ASTRO A30 fifth";
+        headset = new FakeA30();
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, headset)))
+        {
+            var page = (A30Page)script.Page;
+            script.Do("the microphone mute is heard, not a setting", () => page.Heard(message("050000")));
+            script.Do("all but the equalizer is heard", () => { for (int i = 0; i < 4; i++) page.Heard(message(FakeA30.Connecting[i])); });
+            script.Menu("More preset actions", "Save as new preset…");
+            script.Type("Quiet");
+            script.Press("Save");
+            script.Do("the equalizer is said", () => { page.Heard(message("000A0E")); page.Heard(message("0E0E800000000000")); });
+            script.Drag("Game and voice", 15);
+            script.Do("a mix read before that comes after it", () => page.Heard(message("0A0E0A")));
+            script.Do("it took the mix, and says it", () => { page.Heard(message("0A1E")); page.Heard(message("0A0E0F")); });
+            script.Do("two wheel steps while the screen is read again", () =>
+            {
+                page.Load();
+                page.Heard(message("07001100"));
+                page.Heard(message("07001200"));
+            });
+            first += "a preset without an equalizer, answered\n" + script.Text + "asked where the timer is: "
+                + headset.Asked.Count(frame => frame[16] == 0 && frame[17] == A30Dongle.SleepLookupId) + " times\n";
+        }
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, new FakeA30())))
+        {
+            var page = (A30Page)script.Page;
+            script.Do("the equalizer is elsewhere", () => { page.Heard(message("000C0C")); page.Heard(message("000A0F")); });
+            script.Do("the known list again", () => { page.Heard(message("000C0C")); page.Heard(message("000A0E")); page.Heard(message("0E0E800000000000")); });
+            first += "that one opened again\n" + script.Text;
+        }
+        // Without a preset: a change made before the answers, then Revert, brings back nothing older than them.
+        found.Name = "ASTRO A30 sixth";
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, new FakeA30())))
+        {
+            var page = (A30Page)script.Page;
+            script.Do("the headset connects", () => { foreach (var text in FakeA30.Connecting) page.Heard(message(text)); });
+            script.Slide("Volume", 20);
+            script.Do("it says another sidetone", () => page.Heard(message("080E0200320132")));
+            script.Press("Revert");
+            return first + "a change before the answers\n" + script.Text;
         }
     }
 
@@ -4028,6 +4224,92 @@ static class Traces
         }
     }
 
+    // The G735 (docs/research/g735.md): the sidetone sent once let go, Turn off after with its light timers, colours for both zones, Off,
+    // a preset saved and loaded again, the headset turned off and on, which sends the light again, its own lighting given back by hand
+    // and at quit, a refused light, then the headset turned off.
+    static string G735()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|g735", Name = "G735 Gaming Headset", Kind = "headset", Link = "LIGHTSPEED", Index = 0xFF, Models = "USB 0AD8",
+            PlainHid = true, HasVendorCollection = true, Battery = 41, Path = @"\\?\hid#vid_046d&pid_0ad8&mi_00&col04"
+        };
+        var headset = new FakeG735();
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, headset)))
+        {
+            Action<string, bool> check = (what, right) =>
+            {
+                if (!right) throw new InvalidOperationException(what + ": sidetone " + headset.Sidetone + ", timers " + string.Join(" ", headset.SleepTimers)
+                    + ", light " + (headset.Shown == null ? "its own" : string.Join(" ", headset.Shown.Select(color => color.ToString("X6")))));
+            };
+            Func<bool> ownLight = () => headset.Shown == null && !headset.HostMode && !headset.Controlled;
+            Action<int> battery = level => { found.Battery = level; ((DevicePage)script.Page).SetFound(found); };
+            script.Drag("Sidetone", 6, 9);
+            script.Pick("Turn off after", "15 min");
+            script.Pick("Effect", "Static");
+            script.Press("Zone 1 color FF2020");
+            script.Press("Zone 2 color 3080FF");
+            script.Do("check the headset's settings", () => check("set", headset.Sidetone == 9
+                && headset.SleepTimers.SequenceEqual(new byte[] { 15, 0x01, 0x10 }) && headset.Shown.SequenceEqual(new[] { 0xFF2020, 0x3080FF })));
+            script.Menu("More preset actions", "Save as new preset…");
+            script.Type("Red and blue");
+            script.Press("Save");
+            script.Pick("Effect", "Off");
+            script.Do("check the lights are off", () => check("off", headset.Shown.All(color => color == 0)));
+            script.Press("Revert changes");
+            script.Do("the headset turns off", () => { headset.Off = true; battery(-1); });
+            script.Do("the headset turns on", () => { headset.Off = false; battery(40); });
+            script.Do("check the light was sent again", () => check("back", headset.Shown != null && headset.Shown[0] == 0xFF2020));
+            script.Do("the screen is read again", () => ((DevicePage)script.Page).Load());
+            script.Pick("Effect", "Headset's own");
+            script.Do("check the light was given back", () => check("own", ownLight()));
+            script.Pick("Effect", "Static");
+            script.Do("G-Lite quits", () => ((DevicePage)script.Page).ToOnboard());
+            script.Do("check the light was given back", () => check("quit", ownLight()));
+            script.Do("the screen is read again", () => ((DevicePage)script.Page).Load());
+            script.Do("the headset refuses the lights", () => headset.Refusing = 0x0635);
+            script.Pick("Effect", "Static");
+            script.Do("check the light was given back", () => check("refused", ownLight()));
+            script.Do("the headset turns off and the screen is read again", () => { headset.Off = true; ((DevicePage)script.Page).Load(); });
+            return script.Text;
+        }
+    }
+
+    // The G735 off when G-Lite starts, then on, which reads it; a colour picked while it's off, its dongle refusing calls, which keeps the
+    // light before and sends it again once it's on; then on again refusing the light, which shows its own.
+    static string G735Off()
+    {
+        var found = new FoundDevice
+        {
+            Key = "trace|g735off", Name = "G735 Gaming Headset", Kind = "headset", Link = "LIGHTSPEED", Index = 0xFF, Models = "USB 0AD8",
+            PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_0ad8&mi_00&col04"
+        };
+        var headset = new FakeG735 { Off = true };
+        using (var script = Begin(() => DeviceTable.For(found).Make(found, headset)))
+        {
+            Action<bool> turn = on =>
+            {
+                headset.Off = !on;
+                found.Battery = on ? 41 : -1;
+                ((DevicePage)script.Page).SetFound(found);
+            };
+            script.Do("the headset turns on", () => turn(true));
+            script.Pick("Effect", "Static");
+            script.Press("Zone 1 color FF2020");
+            script.Do("the headset turns off, its dongle refusing calls", () => { headset.RefusesWhenOff = true; turn(false); });
+            script.Press("Zone 1 color 30D050");
+            script.Do("the headset turns on", () => turn(true));
+            script.Do("check the light before was sent again", () =>
+            {
+                if (headset.Shown == null || headset.Shown[0] != 0xFF2020) throw new InvalidOperationException("light " + (headset.Shown == null ? "its own" : headset.Shown[0].ToString("X6")));
+            });
+            script.Do("the headset turns off", () => turn(false));
+            script.Do("the headset turns on and refuses the light", () => { headset.Refusing = 0x0635; turn(true); });
+            script.Do("check the headset runs its own light", () => { if (headset.HostMode || headset.Controlled) throw new InvalidOperationException("still held"); });
+            return script.Text;
+        }
+    }
+
     static IEnumerable<KeyValuePair<string, Func<string>>> All()
     {
         yield return new KeyValuePair<string, Func<string>>("g515", G515);
@@ -4052,6 +4334,7 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("g413", G413);
         yield return new KeyValuePair<string, Func<string>>("g510", G510);
         yield return new KeyValuePair<string, Func<string>>("g19", G19);
+        yield return new KeyValuePair<string, Func<string>>("g710", G710);
         yield return new KeyValuePair<string, Func<string>>("g29", G29);
         yield return new KeyValuePair<string, Func<string>>("g29kept", G29Kept);
         yield return new KeyValuePair<string, Func<string>>("rs50", Rs50);
@@ -4066,6 +4349,7 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("litra", Litra);
         yield return new KeyValuePair<string, Func<string>>("superlight", Superlight);
         yield return new KeyValuePair<string, Func<string>>("g502xplus", G502XPlus);
+        yield return new KeyValuePair<string, Func<string>>("eachled", EachLedStored);
         yield return new KeyValuePair<string, Func<string>>("g705", G705);
         yield return new KeyValuePair<string, Func<string>>("g604", G604);
         yield return new KeyValuePair<string, Func<string>>("superlight2", TraceWideDpiMouse);
@@ -4106,6 +4390,8 @@ static class Traces
         yield return new KeyValuePair<string, Func<string>>("a30", A30);
         yield return new KeyValuePair<string, Func<string>>("prox2", ProX2);
         yield return new KeyValuePair<string, Func<string>>("g522", G522);
+        yield return new KeyValuePair<string, Func<string>>("g735", G735);
+        yield return new KeyValuePair<string, Func<string>>("g735off", G735Off);
         yield return new KeyValuePair<string, Func<string>>("yetiorb", YetiOrb);
         yield return new KeyValuePair<string, Func<string>>("yetigx", YetiGX);
         yield return new KeyValuePair<string, Func<string>>("mxmaster", MxMaster);

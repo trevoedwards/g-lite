@@ -1,0 +1,92 @@
+open
+  get feature 06
+  set feature  06 10
+  get feature 07
+  = status "" [Report] G-Lite preset=– [New…] […] View=Settings WASD and arrows=100% Other keys=75% M key=M1 [Revert (off)]
+The keyboard's light button: other keys 50%
+  get feature 07
+  = status "" [Report] G-Lite preset=– [New…] […] View=Settings WASD and arrows=100% Other keys=50% M key=M1 [Revert (off)]
+pick M key M2
+  set feature  06 20
+  = status "" [Report] G-Lite preset=– [New…] […] View=Settings WASD and arrows=100% Other keys=50% M key=M2 [Revert (off)]
+pick WASD and arrows 50%
+  set feature  08 02 02
+  = status "Set by G-Lite, not saved to the keyboard" [Report] G-Lite preset=– [New…] […] View=Settings WASD and arrows=50% Other keys=50% M key=M2 [Revert]
+pick Other keys Off
+  set feature  08 02 04
+  = status "Set by G-Lite, not saved to the keyboard" [Report] G-Lite preset=– [New…] […] View=Settings WASD and arrows=50% Other keys=Off M key=M2 [Revert]
+menu More preset actions > Save as new preset…
+  menu: Save as new preset… | Rename… (off) | Delete (off)
+  = status "Set by G-Lite, not saved to the keyboard" [Report] [Save] [Cancel] View=Settings WASD and arrows=50% Other keys=Off M key=M2 [Revert]
+type Night
+  = status "Set by G-Lite, not saved to the keyboard" [Report] [Save] [Cancel] View=Settings WASD and arrows=50% Other keys=Off M key=M2 [Revert]
+press Save
+  = status "Saved the preset Night" [Report] G-Lite preset=Night [Update (off)] […] View=Settings WASD and arrows=50% Other keys=Off M key=M2 [Revert (off)]
+The keyboard's light button: other keys 100%
+  get feature 07
+  = status "Saved the preset Night" [Report] G-Lite preset=Night • [Update] […] View=Settings WASD and arrows=50% Other keys=100% M key=M2 [Revert]
+Game mode on, the light as it was
+  get feature 07
+  = status "Saved the preset Night" [Report] G-Lite preset=Night • [Update] […] View=Settings WASD and arrows=50% Other keys=100% M key=M2 [Revert]
+pick M key M1
+  set feature  06 10
+  set feature  08 00 02
+  = status "" [Report] G-Lite preset=Night • [Update] […] View=Settings WASD and arrows=100% Other keys=50% M key=M1 [Revert]
+pick View Bindings
+  = status "" [Report] G-Lite preset=Night • [Update] […] View=Bindings G1=Default G2=Default G3=Default G4=Default G5=Default G6=Default [Reset (off)] M key=M1 [Revert]
+pick G2 Volume up
+  set feature  09 1E 00 20 21 22 23
+  = status "" [Report] G-Lite preset=Night • [Update] […] View=Bindings G1=Default G2=Volume up G3=Default G4=Default G5=Default G6=Default [Reset] M key=M1 [Revert]
+pick G6 Disabled
+  set feature  09 1E 00 20 21 22
+  = status "" [Report] G-Lite preset=Night • [Update] […] View=Bindings G1=Default G2=Volume up G3=Default G4=Default G5=Default G6=Disabled [Reset] M key=M1 [Revert]
+pick M key M2
+  set feature  06 20
+  set feature  09 1E 1F 20 21 22 23
+  set feature  08 02
+  = status "Set by G-Lite, not saved to the keyboard" [Report] G-Lite preset=Night • [Update] […] View=Bindings G1=Default G2=Default G3=Default G4=Default G5=Default G6=Default [Reset (off)] M key=M2 [Revert]
+pick M key M1
+  set feature  06 10
+  set feature  09 1E 00 20 21 22
+  set feature  08 00 02
+  = status "" [Report] G-Lite preset=Night • [Update] […] View=Bindings G1=Default G2=Volume up G3=Default G4=Default G5=Default G6=Disabled [Reset] M key=M1 [Revert]
+press Reset the G keys
+  set feature  09 1E 1F 20 21 22 23
+  = status "" [Report] G-Lite preset=Night • [Update] […] View=Bindings G1=Default G2=Default G3=Default G4=Default G5=Default G6=Default [Reset (off)] M key=M1 [Revert]
+pick G1 Mute
+  set feature  09 00 1F 20 21 22 23
+  = status "" [Report] G-Lite preset=Night • [Update] […] View=Bindings G1=Mute G2=Default G3=Default G4=Default G5=Default G6=Default [Reset] M key=M1 [Revert]
+pick View Game
+  get feature 05
+  = status "" [Report] G-Lite preset=Night • [Update] […] View=Game M key=M1 [Revert]
+pick View Settings
+  = status "" [Report] G-Lite preset=Night • [Update] […] View=Settings WASD and arrows=100% Other keys=50% M key=M1 [Revert]
+pick G-Lite preset Night
+  = status "" [Report] G-Lite preset=Night • [Update] […] View=Settings WASD and arrows=100% Other keys=50% M key=M1 [Revert]
+pick M key M2
+  set feature  06 20
+  set feature  09 1E 1F 20 21 22 23
+  set feature  08 02
+  = status "Set by G-Lite, not saved to the keyboard" [Report] G-Lite preset=Night • [Update] […] View=Settings WASD and arrows=50% Other keys=100% M key=M2 [Revert]
+press Revert changes
+  set feature  08 02 04
+  = status "Set by G-Lite, not saved to the keyboard" [Report] G-Lite preset=Night [Update (off)] […] View=Settings WASD and arrows=50% Other keys=Off M key=M2 [Revert (off)]
+The keyboard is read again
+  get feature 06
+  get feature 07
+  set feature  08 02 04
+  set feature  09 1E 1F 20 21 22 23
+  = status "Set by G-Lite, not saved to the keyboard" [Report] G-Lite preset=Night [Update (off)] […] View=Settings WASD and arrows=50% Other keys=Off M key=M2 [Revert (off)]
+pick View Bindings
+  = status "Set by G-Lite, not saved to the keyboard" [Report] G-Lite preset=Night [Update (off)] […] View=Bindings G1=Default G2=Default G3=Default G4=Default G5=Default G6=Default [Reset (off)] M key=M2 [Revert (off)]
+pick G3 Mute
+  set feature  09 1E 1F 00 21 22 23
+  = status "Set by G-Lite, not saved to the keyboard" [Report] G-Lite preset=Night [Update (off)] […] View=Bindings G1=Default G2=Default G3=Mute G4=Default G5=Default G6=Default [Reset] M key=M2 [Revert (off)]
+The next write of what the G keys type fails
+  = status "Set by G-Lite, not saved to the keyboard" [Report] G-Lite preset=Night [Update (off)] […] View=Bindings G1=Default G2=Default G3=Mute G4=Default G5=Default G6=Default [Reset] M key=M2 [Revert (off)]
+press Reset the G keys
+  set feature  09 1E 1F 20 21 22 23
+  = status "Couldn't set feature report 09 (error 31)" [Report] G-Lite preset=Night [Update (off)] […] View=Bindings G1=Default G2=Default G3=Default G4=Default G5=Default G6=Default [Reset (off)] M key=M2 [Revert (off)]
+G-Lite quits
+  set feature  09 1E 1F 20 21 22 23
+  = status "Couldn't set feature report 09 (error 31)" [Report] G-Lite preset=Night [Update (off)] […] View=Bindings G1=Default G2=Default G3=Default G4=Default G5=Default G6=Default [Reset (off)] M key=M2 [Revert (off)]

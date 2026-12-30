@@ -1,0 +1,54 @@
+open
+  = status "The headset didn't answer. Is it on?" [Report] G-Lite preset=– [New… (off)] […] Sidetone=0 (off) [Test (off)] Turn off after=- (off) [Try again] [Revert (off)]
+the headset turns on
+  0604 fn0
+  0604 fn2
+  0108 fn0
+  = status "Matches the headset" [Report] G-Lite preset=– [New…] […] Sidetone=4 [Test] Effect=Headset's own Turn off after=30 min [Revert (off)]
+pick Effect Static
+  0634 fn1  02
+  0600 fn5  01 03 05
+  0600 fn1  FF 05 00 00 00 00 00 00 00 00 00 00 01
+  0635 fn1  00 FF FF FF 01 FF FF FF FF 00 00 00 FF
+  0635 fn7  01
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=4 [Test] Effect=Static <Zone 1 color FFFFFF> <Zone 2 color FFFFFF> Turn off after=30 min [Revert]
+press Zone 1 color FF2020
+  0634 fn1  02
+  0600 fn5  01 03 05
+  0600 fn1  FF 05 00 00 00 00 00 00 00 00 00 00 01
+  0635 fn1  00 FF 20 20 01 FF FF FF FF 00 00 00 FF
+  0635 fn7  01
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=4 [Test] Effect=Static <Zone 1 color FF2020> <Zone 2 color FFFFFF> Turn off after=30 min [Revert]
+the headset turns off, its dongle refusing calls
+  = status "Applied to the headset" [Report] G-Lite preset=– [New…] […] Sidetone=4 [Test] Effect=Static <Zone 1 color FF2020> <Zone 2 color FFFFFF> Turn off after=30 min [Revert]
+press Zone 1 color 30D050
+  0634 fn1  02
+  0600 fn5  01
+  0634 fn1  01
+  0104 fn0
+  = status "The headset didn't answer. Is it on?" (red) [Report] G-Lite preset=– [New…] […] Sidetone=4 [Test] Effect=Static <Zone 1 color FF2020> <Zone 2 color FFFFFF> Turn off after=30 min [Revert]
+the headset turns on
+  0634 fn1  02
+  0600 fn5  01 03 05
+  0600 fn1  FF 05 00 00 00 00 00 00 00 00 00 00 01
+  0635 fn1  00 FF 20 20 01 FF FF FF FF 00 00 00 FF
+  0635 fn7  01
+  = status "The headset didn't answer. Is it on?" (red) [Report] G-Lite preset=– [New…] […] Sidetone=4 [Test] Effect=Static <Zone 1 color FF2020> <Zone 2 color FFFFFF> Turn off after=30 min [Revert]
+check the light before was sent again
+  = status "The headset didn't answer. Is it on?" (red) [Report] G-Lite preset=– [New…] […] Sidetone=4 [Test] Effect=Static <Zone 1 color FF2020> <Zone 2 color FFFFFF> Turn off after=30 min [Revert]
+the headset turns off
+  = status "The headset didn't answer. Is it on?" (red) [Report] G-Lite preset=– [New…] […] Sidetone=4 [Test] Effect=Static <Zone 1 color FF2020> <Zone 2 color FFFFFF> Turn off after=30 min [Revert]
+the headset turns on and refuses the light
+  0634 fn1  02
+  0600 fn5  01 03 05
+  0600 fn1  FF 05 00 00 00 00 00 00 00 00 00 00 01
+  0635 fn1  00 FF 20 20 01 FF FF FF FF 00 00 00 FF
+  0600 fn5  01
+  0634 fn1  01
+  0104 fn0
+  0604 fn0
+  0604 fn2
+  0108 fn0
+  = status "Matches the headset" [Report] G-Lite preset=– [New…] […] Sidetone=4 [Test] Effect=Headset's own Turn off after=30 min [Revert (off)]
+check the headset runs its own light
+  = status "Matches the headset" [Report] G-Lite preset=– [New…] […] Sidetone=4 [Test] Effect=Headset's own Turn off after=30 min [Revert (off)]

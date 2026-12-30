@@ -1,0 +1,76 @@
+G-Lite device report
+G-Lite 0.1.31-beta, Windows 11 build 26320
+2026-12-29 20:24 UTC
+
+Device    ASTRO A30
+Kind      headset
+Link      LIGHTSPEED, USB 9886:004F
+Model     USB 004F
+Firmware  –
+Battery   –
+Screen    A30Page
+Software  G HUB running
+
+collection MI_00&COL01
+usage=000C:0001 input=5 output=0 feature=0
+input buttons id=01 page=000C usage=00E2
+input buttons id=01 page=000C usage=00EA
+input buttons id=01 page=000C usage=00E9
+input buttons id=01 page=000C usage=00B5
+input buttons id=01 page=000C usage=00CD
+input buttons id=01 page=000C usage=00B6
+input now=error 31
+
+collection MI_00&COL02
+usage=FF03:0003 input=2 output=0 feature=0
+input buttons id=65 page=FF03 usage=002B
+input buttons id=65 page=FF03 usage=002A
+input buttons id=65 page=FF03 usage=0029
+
+collection MI_00&COL03
+usage=FF03:0002 input=2 output=0 feature=0
+input value id=64 page=FF03 usage=001F bits=4 count=1 logical=0..13
+
+collection MI_00&COL04, used by G-Lite
+usage=FF03:0001 input=271 output=271 feature=271
+input value id=F2 page=FF03 usage=000A bits=8 count=1 logical=0..15
+input value id=F2 page=FF03 usage=000B bits=8 count=1 logical=0..6
+input value id=F2 page=FF03 usage=0014 bits=8 count=12 logical=0..255
+input value id=F2 page=FF03 usage=0015 bits=8 count=32 logical=0..255
+input value id=F3 page=FF03 usage=000A bits=8 count=1 logical=0..15
+input value id=F3 page=FF03 usage=000B bits=8 count=1 logical=0..6
+input value id=F3 page=FF03 usage=0014 bits=8 count=12 logical=0..255
+input value id=F3 page=FF03 usage=0015 bits=8 count=256 logical=0..255
+output value id=F2 page=FF03 usage=000A bits=8 count=1 logical=0..15
+output value id=F2 page=FF03 usage=000B bits=8 count=1 logical=0..6
+output value id=F2 page=FF03 usage=0014 bits=8 count=12 logical=0..255
+output value id=F2 page=FF03 usage=0015 bits=8 count=32 logical=0..255
+output value id=F3 page=FF03 usage=000A bits=8 count=1 logical=0..15
+output value id=F3 page=FF03 usage=000B bits=8 count=1 logical=0..6
+output value id=F3 page=FF03 usage=0014 bits=8 count=12 logical=0..255
+output value id=F3 page=FF03 usage=0015 bits=8 count=256 logical=0..255
+feature value id=F2 page=FF03 usage=000A bits=8 count=1 logical=0..15
+feature value id=F2 page=FF03 usage=000B bits=8 count=1 logical=0..6
+feature value id=F2 page=FF03 usage=0014 bits=8 count=12 logical=0..255
+feature value id=F2 page=FF03 usage=0015 bits=8 count=32 logical=0..255
+feature value id=F3 page=FF03 usage=000A bits=8 count=1 logical=0..15
+feature value id=F3 page=FF03 usage=000B bits=8 count=1 logical=0..6
+feature value id=F3 page=FF03 usage=0014 bits=8 count=12 logical=0..255
+feature value id=F3 page=FF03 usage=0015 bits=8 count=256 logical=0..255
+feature ids=F2 F3
+
+collection MI_00&COL05
+usage=FF00:0001 input=46 output=0 feature=257
+input value id=F0 page=FF00 usage=0050 bits=8 count=1 logical=0..255
+input value id=F0 page=000A usage=0001-000C bits=8 count=1 logical=0..255
+input value id=F0 page=000A usage=0001-0020 bits=8 count=1 logical=0..255
+feature value id=F0 page=FF00 usage=0050 bits=8 count=1 logical=0..255
+feature value id=F0 page=000A usage=0001-000C bits=8 count=1 logical=0..255
+feature value id=F1 page=000A usage=0001-0100 bits=8 count=1 logical=0..255
+feature ids=F0 F1
+
+Last event of each feature since G-Lite started: <UTC time>  <feature index> <fn/swid> <values>
+2026-12-29 20:23:45  05 00 00
+2026-12-29 20:23:34  09 00 02 00 02 01 02
+2026-12-29 20:23:34  0A 00 00
+reports not understood: 0

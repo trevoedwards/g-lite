@@ -43,7 +43,7 @@ On mouse formats 1 to 8, the G600, and the G keys of the G815, G915 and G915 TKL
 - Presets hold the layer while a button is G-Shift; one without it leaves the layer as saved.
 - Macros go in either layer. "Bound to" lists `G-Shift + <button>` when only the layer has the macro; Unbind clears it from both, the layer's slots back to unset, and an edited macro is repointed in both, even while no button is G-Shift: the layer would keep the old steps' sector in use. A macro only in a layer nothing reaches (G HUB's copies) isn't added to the list.
 - Restore the factory profile on the keyboards restores the layer too.
-- Not done: the G600's G-shift colour (kept as read), the G510 and G19 in software, and the keyboards with 0x1B05 files (layer unknown).
+- Not done: the G600's G-shift colour (kept as read), the G510, G19 and G710+ in software, and the keyboards with 0x1B05 files (layer unknown).
 
 To try on the other devices: a button set to G-Shift, another given an action in the layer, saved, then held and pressed; a button left alone, held too; a macro in the layer.
 
@@ -66,7 +66,7 @@ The plan as written on 2026-12-09; "As built" says what changed.
 
 **Keyboards.** The G815 and G915: the same layer at 0x60 and the same switch in `KeyboardPage`'s Bindings view, G-shift in their actions only. After the mice, with [G815-plan.md](G815-plan.md).
 
-**G510 and G19.** G-Lite already handles their G keys (`GKeyListener`), so G-shift can be done in software: a G key bound to G-shift switches to a second set while it's held. No onboard memory involved. Only if asked for.
+**G510, G19 and G710+.** G-Lite already handles their G keys (`GKeyListener`), so G-shift can be done in software: a G key bound to G-shift switches to a second set while it's held. No onboard memory involved. Only if asked for.
 
 ## Steps
 
@@ -74,7 +74,7 @@ The plan as written on 2026-12-09; "As built" says what changed.
 2. **Edit and save, formats 1 to 5.** Rules 1 to 3, golden bytes for `Build`, a trace on a fake G502.
 3. **Try it on the original G502.** Settles what an `FF` slot does (rule 3) and that the firmware runs a layer G-Lite wrote.
 4. **Formats 6 to 8,** the 12 slots at 0x70. Untried, behind the same checks.
-5. **The G815 and G915,** then the G510 and G19 in software if wanted.
+5. **The G815 and G915,** then the G510, G19 and G710+ in software if wanted.
 
 ## Open questions
 

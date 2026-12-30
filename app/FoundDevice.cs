@@ -40,10 +40,12 @@ class FoundDevice
     public bool IsLedKeyboard { get { return Kind == "keyboard" && Has(0x8070) && !Has(0x8071); } }
     public bool IsG510
     {
-        get { return PlainHid && HasVendorCollection && Path != null && Regex.IsMatch(Path, @"PID_C22[DE9]", RegexOptions.IgnoreCase); }
+        get { return PlainHid && HasVendorCollection && Path != null && Regex.IsMatch(Path, @"PID_(C22[DE9]|C24D)", RegexOptions.IgnoreCase); }
     }
     // The G19 and G19s (C229, its G keys' and LCD's component) get G510Page too: see docs/G19.md.
     public bool IsG19 { get { return IsG510 && Regex.IsMatch(Path, @"PID_C229", RegexOptions.IgnoreCase); } }
+    // So do the G710 and G710+, one USB id: docs/research/g710.md.
+    public bool IsG710 { get { return IsG510 && Regex.IsMatch(Path, @"PID_C24D", RegexOptions.IgnoreCase); } }
     public bool IsG560 { get { return Name.ToUpper().Contains("G560") && Has(0x8070); } }
     // The POWERPLAY mat (index 7 of its receiver, Devices.PowerplayIndex) with its logo on 0x8070, one zone: OpenRGB 0.5 set it with
     // fn 3 (Off, Static, Cycle, Breathe) and kylejduan/OpenRGB-Fixed on a mat in 2026. A mat without 0x8070 stays report-only.
@@ -100,6 +102,11 @@ class FoundDevice
 
     // A headset behind a Centurion dongle's bridge (ProX2Dongle, ProX2Page).
     public bool IsBridgedHeadset { get { return IsProX2 || IsG522; } }
+    // The G735's LIGHTSPEED dongle (0AD8), Centurion on its FF03 collection (G735.cs, docs/research/g735.md).
+    public bool IsG735
+    {
+        get { return PlainHid && HasVendorCollection && Path != null && Regex.IsMatch(Path, @"PID_0AD8", RegexOptions.IgnoreCase); }
+    }
     public bool IsRacingGear { get { return PlainHid && Path != null && Regex.IsMatch(Path, "PID_(" + RacingGear.Ids + ")", RegexOptions.IgnoreCase); } }
     // Settings and HID++ aren't there in a console's mode (docs/research/wheels-and-other.md).
     public bool IsInConsoleMode
@@ -147,6 +154,11 @@ class FoundDevice
     public bool IsOriginalG502
     {
         get { return Models.Contains("C07D") || (Path != null && Regex.IsMatch(Path, @"PID_C07D", RegexOptions.IgnoreCase)); }
+    }
+    // On its cable, where it has no wireless id, its USB id tells it.
+    public bool IsG502XPlus
+    {
+        get { return WirelessId == 0x4099 || Models.Contains("C095") || (Path != null && Regex.IsMatch(Path, @"PID_C095", RegexOptions.IgnoreCase)); }
     }
     public bool IsG9 { get { return Hidpp10 && Path != null && Regex.IsMatch(Path, @"PID_C048", RegexOptions.IgnoreCase); } }
     public G9xModel G500Model

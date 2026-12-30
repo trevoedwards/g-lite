@@ -12,6 +12,7 @@ CenturionPage.cs
 A50XPage.cs
 A30Page.cs
 ProX2Page.cs
+G735Page.cs
 ZoneLighting.cs
 StartupEffect.cs
 ZonesPage.cs
@@ -48,6 +49,7 @@ Macros.cs
 MacrosView.cs
 Mouse.cs
 MouseProtocol.cs
+EffectStore.cs
 G9x.cs
 G600.cs
 G300.cs
@@ -59,6 +61,7 @@ Centurion.cs
 A50XBaseStation.cs
 ProX2.cs
 G522.cs
+G735.cs
 ProX2Dongle.cs
 Report.cs
 Log.cs

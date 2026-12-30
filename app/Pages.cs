@@ -543,13 +543,14 @@ abstract class DevicePage : Control, IPage
 
     void Collect(Action<string, string> done)
     {
-        if (found.IsA50X || found.IsBridgedHeadset)
+        if (found.IsA50X || found.IsBridgedHeadset || found.IsG735)
         {
             var device = found;
             var screen = GetType().Name;
             string centurionText = null;
             RunOnDevice(hidpp => centurionText = Report.PlainHidReport(device, screen)
-                + (device.IsBridgedHeadset ? ProX2Protocol.Report((ProX2Dongle)hidpp) : A50XProtocol.Report(hidpp)),
+                + (device.IsBridgedHeadset ? ProX2Protocol.Report((ProX2Dongle)hidpp)
+                    : device.IsG735 ? G735Protocol.Report(hidpp) : A50XProtocol.Report(hidpp)),
                 () => done(centurionText, null), message => done(null, message));
             return;
         }
@@ -657,6 +658,8 @@ abstract class DevicePage : Control, IPage
             }
         });
     }
+
+    protected void RunIfOpen(Action<Hidpp> work) { session.RunIfOpen(work); }
 
     protected const string StillHost = "In software mode: it runs from the PC, not its onboard profiles.";
 
@@ -804,6 +807,14 @@ abstract class DevicePage : Control, IPage
     }
 
     bool Changed() { return touched && baseline != null && Current() != baseline; }
+
+    // For a setting the device says for the first time, or no longer has: a preset that matched still does.
+    protected void Learn(Action learn)
+    {
+        bool matched = baseline != null && Current() == baseline;
+        learn();
+        if (matched) baseline = Current();
+    }
 
     void Undo()
     {

@@ -6,7 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Windows.Forms;
 
-// The G510 and the G19 (G510Model).
+// The G510, the G19 and the G710+ (G510Model).
 class G510Page : DevicePage
 {
     readonly G510Model model;
@@ -31,6 +31,10 @@ class G510Page : DevicePage
     readonly ColorRow colors;
     readonly Slider bright, speed;
     readonly Label brightValue, speedValue;
+    // The G710+'s Lighting rows, in place of those above.
+    static readonly string[] LevelNames = { "Off", "25%", "50%", "75%", "100%" };
+    readonly RowText gamingText, otherText;
+    readonly SegmentedPicker gamingLevels, otherLevels;
     // Settings, Bindings and Game, each view's sections built from the sheet's top and shown one at a time, the picture above all three.
     const int SettingsView = 0, BindingsView = 1, GameView = 2, PictureHeight = 168, NotePadding = 14;
     int openView;
@@ -43,7 +47,7 @@ class G510Page : DevicePage
     volatile int bank;
     readonly SegmentedPicker bankPicker;
     readonly ButtonRows buttonRows;
-    // The last row of the G keys: every key of the M key picked back to unbound (Default on the G19, Disabled on the G510).
+    // The last row of the G keys: every key of the M key picked back to unbound (Default on the G19 and G710+, Disabled on the G510).
     readonly RowText resetText;
     readonly FlatButton resetButton;
     // The G keys, read while G-Lite runs once the keyboard was read (not in the demo or traces); the binding each held key sent, so its
@@ -51,7 +55,11 @@ class G510Page : DevicePage
     GKeyListener listener;
     FunctionKeyGuard guard;
     readonly byte[][] pressedBindings;
-    // The Game mode switch as last read, when the Game view opens; null when it can't be read (the G19).
+    // The table of what the G710+'s G keys type as last sent: null while G-Lite never changed it, UnknownKeys when a write failed or the
+    // keyboard may have been plugged in again, so it's written again, and put back at the end.
+    static readonly byte[] UnknownKeys = new byte[0];
+    byte[] typedKeys;
+    // Game mode as last read, when the Game view opens; null when it can't be read (the G19).
     readonly Label gameState;
     string gameText = "";
 
@@ -76,32 +84,45 @@ class G510Page : DevicePage
         const int rowHeight = Ui.RowHeight;
         int top = 0, y = 0;
         Label heading;
-        var light = Rows.Section(sheet, "Lighting", ref top, new RoundedBox(), 4 * rowHeight, out heading);
+        var light = Rows.Section(sheet, "Lighting", ref top, new RoundedBox(), (model.HasLevels ? 2 : 4) * rowHeight, out heading);
         viewParts[SettingsView].AddRange(new Control[] { heading, light });
-        effectText = Rows.Row(light, y, "Effect", "");
-        effects = Rows.Dropdown(light, y, "Effect");
-        effects.Items.AddRange(G510Settings.Effects);
-        // Breathe and Cycle are drawn by G-Lite, frame by frame (after Off and Static).
-        effects.Badge = i => i > G510Settings.Static + 1 ? "Stream" : null;
-        effects.Picked += index => Edit(settings => { settings.On = index > 0; if (index > 0) settings.Effect = index - 1; }, true);
-        y += rowHeight;
-        colorText = Rows.Row(light, y, "Color", "One for the whole keyboard");
-        colors = new ColorRow(light, Rows.Width - Rows.Inset - ColorRow.Widest, y + (rowHeight - ColorRow.Size) / 2, true);
-        colors.Picked += color => Edit(settings => settings.Color = color, true);
-        y += rowHeight;
-        brightText = Rows.Row(light, y, "Brightness", "");
-        bright = Rows.Slider(light, y, "Brightness", out brightValue);
-        bright.Changed += (s, e) => { int brightness = Math.Max(1, bright.Value); Edit(settings => settings.Bright = brightness, false); };
-        y += rowHeight;
-        speedText = Rows.Row(light, y, "Speed", "");
-        speed = Rows.Slider(light, y, "Speed", out speedValue);
-        speed.Changed += (s, e) =>
+        if (model.HasLevels)
         {
-            int period = SpeedScale.Period(speed.Value, G510Settings.MinPeriod, G510Settings.MaxPeriod);
-            Edit(settings => settings.Period = period, false);
-        };
-        string savingText = "G-Lite can't save to this keyboard yet. It keeps your lighting and sets it again when G-Lite starts and when "
-            + "you open this screen.";
+            gamingText = Rows.Row(light, y, "WASD and arrows", "");
+            gamingLevels = Rows.Picker(light, y, "WASD and arrows", LevelNames);
+            gamingLevels.Picked += level => Edit(settings => settings.GamingLevel = level, true);
+            y += rowHeight;
+            otherText = Rows.Row(light, y, "Other keys", "");
+            otherLevels = Rows.Picker(light, y, "Other keys", LevelNames);
+            otherLevels.Picked += level => Edit(settings => settings.OtherLevel = level, true);
+        }
+        else
+        {
+            effectText = Rows.Row(light, y, "Effect", "");
+            effects = Rows.Dropdown(light, y, "Effect");
+            effects.Items.AddRange(G510Settings.Effects);
+            // Breathe and Cycle are drawn by G-Lite, frame by frame (after Off and Static).
+            effects.Badge = i => i > G510Settings.Static + 1 ? "Stream" : null;
+            effects.Picked += index => Edit(settings => { settings.On = index > 0; if (index > 0) settings.Effect = index - 1; }, true);
+            y += rowHeight;
+            colorText = Rows.Row(light, y, "Color", "One for the whole keyboard");
+            colors = new ColorRow(light, Rows.Width - Rows.Inset - ColorRow.Widest, y + (rowHeight - ColorRow.Size) / 2, true);
+            colors.Picked += color => Edit(settings => settings.Color = color, true);
+            y += rowHeight;
+            brightText = Rows.Row(light, y, "Brightness", "");
+            bright = Rows.Slider(light, y, "Brightness", out brightValue);
+            bright.Changed += (s, e) => { int brightness = Math.Max(1, bright.Value); Edit(settings => settings.Bright = brightness, false); };
+            y += rowHeight;
+            speedText = Rows.Row(light, y, "Speed", "");
+            speed = Rows.Slider(light, y, "Speed", out speedValue);
+            speed.Changed += (s, e) =>
+            {
+                int period = SpeedScale.Period(speed.Value, G510Settings.MinPeriod, G510Settings.MaxPeriod);
+                Edit(settings => settings.Period = period, false);
+            };
+        }
+        string savingText = (model.HasLevels ? "This keyboard has no memory to save to. G-Lite" : "G-Lite can't save to this keyboard yet. It")
+            + " keeps your lighting and sets it again when G-Lite starts and when you open this screen.";
         var saving = Rows.Section(sheet, "Saving", ref top, new RoundedBox(), Rows.NoteHeight(savingText) + 2 * NotePadding, out heading);
         Rows.Note(saving, NotePadding, savingText);
         viewParts[SettingsView].AddRange(new Control[] { heading, saving });
@@ -125,7 +146,7 @@ class G510Page : DevicePage
         {
             gKeys[bank][row] = binding;
             Settings.Set(GKeysSetting(bank), G510Keys.ToText(gKeys[bank]));
-            SyncGuard();
+            SyncKeys();
             LogUserAction(model.Names[row] + " in M" + (bank + 1) + ": " + Bindings.Describe(binding));
             RefreshControls();
         };
@@ -136,7 +157,8 @@ class G510Page : DevicePage
         viewHeights[BindingsView] = top;
 
         top = 0;
-        string gameNote = "While its Game mode switch is on, the keyboard turns off its Windows keys itself. There are no other keys to pick.";
+        string gameName = model.HasLevels ? "Game mode" : "Game mode switch";
+        string gameNote = "While its " + gameName + " is on, the keyboard turns off its Windows keys itself. There are no other keys to pick.";
         int noteHeight = Rows.NoteHeight(gameNote) + 2 * NotePadding;
         var game = Rows.Section(sheet, "Game mode", ref top, new RoundedBox(), noteHeight + (model.ReadsGameSwitch ? rowHeight : 0),
             out heading);
@@ -144,7 +166,7 @@ class G510Page : DevicePage
         Rows.Note(game, NotePadding, gameNote);
         if (model.ReadsGameSwitch)
         {
-            Rows.Row(game, noteHeight, "Game mode switch", "Read when this view opens");
+            Rows.Row(game, noteHeight, gameName, "Read when this view opens");
             gameState = Ui.Text(game, "", Rows.Width - Rows.Inset - 160, noteHeight + Rows.TitleTop, () => Theme.Text, 9.75f, Ui.Semibold);
             gameState.AutoSize = false;
             gameState.Size = new Size(160, 20);
@@ -194,7 +216,7 @@ class G510Page : DevicePage
         Changed(true);
     }
 
-    // The M key's own lighting, sent with its light lit (feature 0x04, the G19's 0x05, as LGS did); the G keys follow in the Bindings view.
+    // The M key's own lighting, sent with its light lit (G510Model.BankLights, as LGS did on the G510); the G keys follow in the Bindings view.
     void PickBank(int index)
     {
         if (index < 0 || index == bank) return;
@@ -205,6 +227,7 @@ class G510Page : DevicePage
         if (!ready) return;
         int set = bank;
         RunOnDevice(hidpp => G510Keys.LightBank(hidpp, model, set));
+        SyncKeys();
         Send();
     }
 
@@ -230,7 +253,7 @@ class G510Page : DevicePage
         string state = null;
         RunOnDevice(hidpp =>
         {
-            try { state = G510Keys.GameMode(hidpp) ? "On" : "Off"; }
+            try { state = G510Keys.GameMode(hidpp, model) ? "On" : "Off"; }
             catch (IOException) { state = "Unknown"; }
         }, () => { gameText = state; RefreshControls(); });
     }
@@ -266,6 +289,32 @@ class G510Page : DevicePage
         var settings = Active ?? read;
         bool known = ready && settings != null, lit = known && settings.On,
             color = lit && settings.Effect != G510Settings.Cycle, moving = lit && settings.Effect != G510Settings.Static;
+        if (model.HasLevels)
+        {
+            gamingText.Enable(known);
+            otherText.Enable(known);
+            gamingLevels.Enabled = otherLevels.Enabled = known;
+            gamingLevels.Index = known ? settings.GamingLevel : -1;
+            otherLevels.Index = known ? settings.OtherLevel : -1;
+            gamingLevels.Invalidate();
+            otherLevels.Invalidate();
+        }
+        else ShowColorRows(settings, known, lit, color, moving);
+
+        bankPicker.Index = bank;
+        bankPicker.Invalidate();
+        resetText.Hint.Text = "Back to " + model.Actions[Bindings.Find(model.Actions, G510Keys.Unbound)].Name + " in M" + (bank + 1);
+        resetButton.Enabled = gKeys[bank].Any(binding => !binding.SequenceEqual(G510Keys.Unbound));
+        buttonRows.Show(model.Names, gKeys[bank], true,
+            "Sent by G-Lite while it runs" + (model.TypedByDefault == null ? "" : "; Default types " + model.TypedByDefault));
+        if (gameState != null) gameState.Text = gameText;
+        ShowFrame();
+        loading = false;
+        Animation();
+    }
+
+    void ShowColorRows(G510Settings settings, bool known, bool lit, bool color, bool moving)
+    {
         effectText.Enable(ready);
         effectText.Hint.Text = moving ? "Drawn by G-Lite while it runs" : "";
         effects.Enabled = ready;
@@ -283,23 +332,22 @@ class G510Page : DevicePage
         speed.Value = known ? SpeedScale.Percent(settings.Period, G510Settings.MinPeriod, G510Settings.MaxPeriod) : 0;
         speedValue.Text = moving ? speed.Value + "%" : "";
         speed.Invalidate();
-
-        bankPicker.Index = bank;
-        bankPicker.Invalidate();
-        resetText.Hint.Text = "Back to " + model.Actions[Bindings.Find(model.Actions, G510Keys.Unbound)].Name + " in M" + (bank + 1);
-        resetButton.Enabled = gKeys[bank].Any(binding => !binding.SequenceEqual(G510Keys.Unbound));
-        buttonRows.Show(model.Names, gKeys[bank], true,
-            model.TypesFunctionKeys ? "Sent by G-Lite while it runs; Default types the F key" : "Sent by G-Lite while it runs");
-        if (gameState != null) gameState.Text = gameText;
-        ShowFrame();
-        loading = false;
-        Animation();
     }
 
-    // Every backlit key in the colour the keyboard shows, Breathe and Cycle frame by frame.
+    // Every backlit key in the colour the keyboard shows, Breathe and Cycle frame by frame; the G710+'s in white, each zone (WASD and the
+    // arrows are id 1 in its layout) at its level.
     void ShowFrame()
     {
         var settings = Active ?? read;
+        if (model.HasLevels)
+        {
+            var zones = new[] { 0, 0 };
+            if (ready && settings != null) zones = new[] { settings.OtherLevel, settings.GamingLevel };
+            var white = Enumerable.Range(0, picture.Count).Select(key => picture.IdOf(key) < 0 ? Theme.KeyOff
+                : Ui.Mix(Theme.KeyOff, Color.White, zones[picture.IdOf(key)] / (double)G710Lighting.Brightest)).ToArray();
+            picture.ShowLive(white, new bool[picture.Count]);
+            return;
+        }
         int frame = ready && settings != null ? G510Lighting.Frame(settings, clock.Elapsed.TotalMilliseconds) : 0;
         int red = frame >> 16 & 0xFF, green = frame >> 8 & 0xFF, blue = frame & 0xFF, max = Math.Max(red, Math.Max(green, blue));
         var shown = max == 0 ? Theme.KeyOff
@@ -373,9 +421,35 @@ class G510Page : DevicePage
         RunOnDevice(hidpp =>
         {
             if (startedAt != sequence || want.Same(sent)) return;
-            G510Lighting.Set(hidpp, model, G510Lighting.Frame(want, 0));
+            G510Lighting.Send(hidpp, model, want);
             sent = want;
         }, () => { if (startedAt == sequence) ClearStatus(); });
+    }
+
+    // The G710+ set its light itself, by one of its two light buttons, or Game mode changed and the light is as it was. Kept as if picked
+    // here when the M key has its own lighting.
+    internal void LightSetOnKeyboard()
+    {
+        if (!ready) return;
+        int startedAt = sequence;
+        G510Settings shown = null;
+        RunOnDevice(hidpp =>
+        {
+            bool exact;
+            shown = G510Lighting.Shown(hidpp, model, out exact);
+            sent = exact ? shown : null;
+        }, () =>
+        {
+            if (startedAt != sequence || shown.Same(Active ?? read)) return;
+            if (Active == null) read = shown;
+            else
+            {
+                Active = shown;
+                KeepLights();
+                Edited();
+            }
+            RefreshControls();
+        });
     }
 
     public override void Load()
@@ -383,32 +457,46 @@ class G510Page : DevicePage
         debounce.Stop();
         ShowStatus("Reading the keyboard…");
         var wanted = lights.Select(light => light == null ? null : light.Clone()).ToArray();
-        int color = -1, lit = bank, bankAtStart = bank;
+        G510Settings shown = null;
+        int startedBank = bank, lit = startedBank;
         RunOnDevice(hidpp =>
         {
             sent = null;
             framed = -1;
             // Starts on the M key the keyboard has lit.
-            try { lit = G510Keys.LitBank(hidpp, model, lit); }
+            try
+            {
+                int litNow = G510Keys.LitBank(hidpp, model, -1);
+                if (litNow >= 0) lit = litNow;
+                // The G710+ lights none when it's plugged in.
+                else if (model.HasLevels) G510Keys.LightBank(hidpp, model, lit);
+            }
             catch (IOException) { }
             var want = wanted[lit];
-            try { color = G510Lighting.Read(hidpp, model); }
-            catch (IOException) { color = -1; }
-            if (want != null && color >= 0 && (!want.On || want.Effect == G510Settings.Static))
+            bool exact = false;
+            try { shown = G510Lighting.Shown(hidpp, model, out exact); }
+            catch (IOException) { }
+            if (want != null && shown != null && (!want.On || want.Effect == G510Settings.Static))
             {
-                G510Lighting.Set(hidpp, model, G510Lighting.Frame(want, 0));
+                G510Lighting.Send(hidpp, model, want);
                 sent = want;
             }
+            // So picking an M key without its own lighting doesn't send the light it already has.
+            else if (model.HasLevels && exact) sent = shown;
         }, () =>
         {
+            // An M key picked while it was read stays picked: its light and lighting were queued after.
+            if (!ready || bank == startedBank) bank = lit;
             ready = true;
-            if (bank == bankAtStart) bank = lit;
-            answered = color >= 0;
-            // Only the first: later loads read what G-Lite set, which would pass one M key's colour to another.
-            if (read == null && answered) read = new G510Settings { On = color != 0, Color = color == 0 ? 0xFFFFFF : color, Bright = 100 };
+            answered = shown != null;
+            // Only the first: later loads read what G-Lite set, which would pass one M key's colour to another. The G710+'s changes by
+            // its own buttons and when it's plugged in, so it's read again when the M key has none of its own.
+            if (answered && (read == null || model.HasLevels && wanted[lit] == null)) read = shown;
             RefreshControls();
             Loaded();
+            if (typedKeys != null) typedKeys = UnknownKeys;
             Listen();
+            SyncKeys();
         });
     }
 
@@ -417,7 +505,7 @@ class G510Page : DevicePage
         buttonRows.Recording = -1;
         for (int key = 0; key < model.GKeys; key++) gKeys[bank][key] = (byte[])G510Keys.Unbound.Clone();
         Settings.Set(GKeysSetting(bank), G510Keys.ToText(gKeys[bank]));
-        SyncGuard();
+        SyncKeys();
         LogUserAction("G keys in M" + (bank + 1) + " reset");
         RefreshControls();
     }
@@ -431,9 +519,10 @@ class G510Page : DevicePage
         {
             listener = new GKeyListener(found.Path, model, GKey,
                 set => { if (IsHandleCreated) BeginInvoke((Action)(() => PickBank(set))); },
+                () => { if (IsHandleCreated) BeginInvoke((Action)LightSetOnKeyboard); },
                 why => { if (IsHandleCreated) BeginInvoke((Action)(() => Unheard(why))); });
             unheard = false;
-            SyncGuard();
+            SyncKeys();
             Log.Add(DeviceLabel, "found", "listening to the G keys");
         }
         catch (IOException ex) { Log.Add(DeviceLabel, "error", ex.Message); }
@@ -457,14 +546,15 @@ class G510Page : DevicePage
     {
         if (listener != null) listener.Dispose();
         listener = null;
-        SyncGuard();
+        SyncKeys();
         for (int key = 0; key < pressedBindings.Length; key++) GKey(key, false);
     }
 
     // The G19's hook, which every key typed on the PC goes through, is there only while G-Lite listens and a G key in any M key's set is
     // bound to something it sends, or Disabled.
-    void SyncGuard()
+    void SyncKeys()
     {
+        SyncTypedKeys();
         bool needed = model.TypesFunctionKeys && listener != null && gKeys.Any(set => set.Any(model.Handles));
         if (needed && guard == null) guard = new FunctionKeyGuard();
         else if (!needed && guard != null)
@@ -472,6 +562,32 @@ class G510Page : DevicePage
             guard.Dispose();
             guard = null;
         }
+    }
+
+    // The G710+'s keys G-Lite acts on type nothing while it listens, the others 1 to 6. Nothing is written until a G key is bound.
+    void SyncTypedKeys()
+    {
+        if (!model.HasTypedKeys) return;
+        bool taken = listener != null || Demo;
+        if (typedKeys == null && !(taken && gKeys.Any(set => set.Any(model.Handles)))) return;
+        var table = G710Keys.Table(taken ? gKeys[bank] : null);
+        if (typedKeys != null && table.SequenceEqual(typedKeys)) return;
+        typedKeys = table;
+        // Not taken: the keyboard went away or the screen closes, so a failure is only logged.
+        RunOnDevice(hidpp => hidpp.SetFeature(table), null, message =>
+        {
+            typedKeys = UnknownKeys;
+            if (taken) ShowStatus(message, true);
+        });
+    }
+
+    // Left on nothing, the G710+'s G keys would do nothing without G-Lite until it's plugged in again.
+    public override void ToOnboard()
+    {
+        if (typedKeys == null) return;
+        typedKeys = null;
+        // Opened again if the last call failed: on USB it doesn't hold up the quit.
+        RunOnDevice(hidpp => hidpp.SetFeature(G710Keys.Table(null)), null, message => { });
     }
 
     // On the listener's thread: a G key down sends its binding in the M key's set picked now, up releases what it sent.

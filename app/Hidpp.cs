@@ -65,7 +65,7 @@ class Hidpp : IDisposable
     static extern SafeFileHandle CreateFile(
         string name, uint access, uint share, IntPtr security, uint disposition, uint flags, IntPtr template);
 
-    protected Hidpp(bool open) { }
+    protected Hidpp(bool open, byte index = 1) { DeviceIndex = index; }
 
     public Hidpp(string path, byte index)
     {
@@ -259,6 +259,36 @@ class Hidpp : IDisposable
         return Send(featureIndex, fn, parameters);
     }
 
+    // 0x00D0's calls (EffectStore): kept out of the log, never sent twice, not even when busy, and one answered with status 3 (byte 4)
+    // is done once the device sends the feature's event, which is returned instead.
+    int eventFeature = -1;
+    byte[] heldEvent;
+
+    public byte[] CallThenEvent(byte featureIndex, int fn, params byte[] parameters)
+    {
+        eventFeature = featureIndex;
+        heldEvent = null;
+        try
+        {
+            var reply = CallUnlogged(featureIndex, fn, parameters);
+            return reply[4] == 3 ? NextEvent(featureIndex) : reply;
+        }
+        finally { eventFeature = -1; }
+    }
+
+    protected virtual byte[] NextEvent(byte featureIndex)
+    {
+        // It can come before the reply (Send).
+        if (heldEvent != null) return heldEvent;
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (true)
+        {
+            var message = Read(deadline);
+            if (message == null) throw new TimeoutException("The device didn't answer. Is it on?");
+            if (message[1] == DeviceIndex && message[2] == featureIndex && (message[3] & 0x0F) == 0) return message.Skip(4).ToArray();
+        }
+    }
+
     // For a call the device doesn't answer, like 0x1814 fn 1: it switches to another computer first.
     public void SendWithoutReply(byte featureIndex, int fn, params byte[] parameters)
     {
@@ -306,6 +336,12 @@ class Hidpp : IDisposable
                 var tail = new byte[reply.Length - 4];
                 Buffer.BlockCopy(reply, 4, tail, 0, tail.Length);
                 return tail;
+            }
+            if (reply[2] == eventFeature && (reply[3] & 0x0F) == 0)
+            {
+                var tail = new byte[reply.Length - 4];
+                Buffer.BlockCopy(reply, 4, tail, 0, tail.Length);
+                heldEvent = tail;
             }
         }
     }

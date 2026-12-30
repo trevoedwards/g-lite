@@ -35,18 +35,19 @@ static class Devices
     [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
     static extern int CM_Get_Device_Interface_List(ref Guid interfaceClass, string deviceId, char[] buffer, int length, int flags);
 
-    static readonly Regex PlainModels = new Regex(@"PID_(C22D|C22E|C229|C216|C218|C219|004F|0050|" + RacingGear.Ids + ")", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    static readonly Regex PlainModels = new Regex(@"PID_(C22D|C22E|C229|C24D|C216|C218|C219|004F|0050|" + RacingGear.Ids + ")", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     static readonly Regex FirmwareModels = new Regex(@"PID_(" + RacingGear.FirmwareIds + ")", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     // Audio devices, and old devices that may not speak HID++ (or answer it): listed for their report when the HID++ scan didn't find them.
     // Ids from docs/research/device-map.md and usb-id-registry.md. Each keyboard by its G-key or LCD component, so it's listed once.
     static readonly Regex UnfoundModels = new Regex(
-        @"VID_046D&PID_(0[AB][0-9A-F]{2}|C01E|C041|C048|C049|C051|C066|C068|C06B|C07C|C21C|C222|C225|C227|C22B|C245|C246|C247|C248|C249|C24A|C24B|C24C|C24D|C24E|C531)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        @"VID_046D&PID_(0[AB][0-9A-F]{2}|C01E|C041|C048|C049|C051|C066|C068|C06B|C07C|C21C|C222|C225|C227|C22B|C245|C246|C247|C248|C249|C24A|C24B|C24C|C24E|C531)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     static readonly Dictionary<string, string[]> PlainNames = new Dictionary<string, string[]>
     {
         { "C22D", new[] { "G510 Gaming Keyboard", "keyboard" } },
         { "C22E", new[] { "G510 Gaming Keyboard", "keyboard" } },
         { "004F", new[] { "ASTRO A30", "headset" } },
         { "0050", new[] { "ASTRO A30", "headset" } },
+        { "0AD8", new[] { "G735 Gaming Headset", "headset" } },
         { "C216", new[] { "Gamepad F310", "gamepad" } },
         { "C218", new[] { "Rumble Gamepad F510", "gamepad" } },
         { "C219", new[] { "Wireless Gamepad F710", "gamepad" } },
@@ -146,6 +147,8 @@ static class Devices
                 .Select(product => Regex.Replace(product ?? "", @"^Logitech\s+", "", RegexOptions.IgnoreCase))
                 // The G522's dongle is "G522 LIGHTSPEED - Wireless Mode" (HeadsetLink).
                 .Select(product => pid == "0B18" ? Regex.Replace(product, @"\s+-\s+Wireless Mode$", "", RegexOptions.IgnoreCase) : product)
+                // The G710+ says "Logitech G710 Keyboard" (lsusb in K900's g710).
+                .Select(product => pid == "C24D" ? Regex.Replace(product, @"\s+Keyboard$", " Gaming Keyboard", RegexOptions.IgnoreCase) : product)
                 .FirstOrDefault(FoundDevice.LooksG)
                 ?? (known != null ? known[0] : null);
             // A headset charging over USB also shows its charging port, like the PRO X Wireless's 0ABB "Battery Charger": it has
@@ -155,13 +158,14 @@ static class Devices
             if (name == null || name.EndsWith("Charger", StringComparison.OrdinalIgnoreCase)) continue;
             string kind = racing != null ? racing[1] : known != null ? known[1] : name.ToUpper().Contains("SPEAKER") ? "device" : "headset";
             // The G510 takes its feature reports on its vendor collection (usage page FF00, MI_01&COL02 in its report), the G19 on
-            // its MI_01&COL02 too (G19Control; FF00 in LGS's device files), the G600 and the G300 on usage page FF80 (LGS's device
-            // files; the G300's from PeriHub, which was used on Windows), the A50 X and A50 Gen 5 on FF32 (docs/research/a50x.md), the
-            // PRO X 2 LIGHTSPEED and the G522 on FFA0 (docs/research/prox2.md, g522.md), the A30 on FF03 (docs/research/a30.md).
+            // its MI_01&COL02 too (G19Control; FF00 in LGS's device files), the G710+ on its MI_01&COL03 (g710-keys), the G600
+            // and the G300 on usage page FF80 (LGS's device files; the G300's from PeriHub, which was used on Windows), the A50 X and A50 Gen 5 on FF32 (docs/research/a50x.md), the
+            // PRO X 2 LIGHTSPEED and the G522 on FFA0 (docs/research/prox2.md, g522.md), the A30 and the G735 on FF03
+            // (docs/research/a30.md, g735.md).
             // The G29 takes its commands on its joystick collection, page 1, and the other racing gear is listened to there.
-            int vendorPage = pid == "C22D" || pid == "C22E" || pid == "C229" ? 0xFF00 : pid == "C24A" || pid == "C246" ? 0xFF80
+            int vendorPage = pid == "C22D" || pid == "C22E" || pid == "C229" || pid == "C24D" ? 0xFF00 : pid == "C24A" || pid == "C246" ? 0xFF80
                 : pid == "0B0B" || pid == "0B1C" ? 0xFF32 : pid == "0AF7" || pid == "0B18" ? 0xFFA0
-                : pid == "004F" || pid == "0050" ? 0xFF03
+                : pid == "004F" || pid == "0050" || pid == "0AD8" ? 0xFF03
                 : racing != null ? 0x0001 : 0;
             var vendor = vendorPage != 0
                 ? paths.FirstOrDefault(path =>
@@ -174,12 +178,13 @@ static class Devices
             var device = new FoundDevice
             {
                 Key = "plain|" + pid, Path = vendor ?? paths[0], HasVendorCollection = vendor != null,
-                // The PRO X 2's, the G522's and the A30's dongles are their LIGHTSPEED receivers, as the PRO X Wireless's is
+                // The PRO X 2's, the G522's, the A30's and the G735's dongles are their LIGHTSPEED receivers, as the PRO X Wireless's is
                 // (relabelled in ScanPort).
                 Name = name, Kind = kind,
-                Link = pid == "0AF7" || pid == "0B18" || pid == "004F" || pid == "0050" ? "LIGHTSPEED" : "USB", Index = 0xFF, Models = "USB " + pid, PlainHid = true
+                Link = pid == "0AF7" || pid == "0B18" || pid == "004F" || pid == "0050" || pid == "0AD8" ? "LIGHTSPEED" : "USB",
+                Index = 0xFF, Models = "USB " + pid, PlainHid = true
             };
-            if (device.IsA50X || device.IsBridgedHeadset) CenturionBattery(device);
+            if (device.IsA50X || device.IsBridgedHeadset || device.IsG735) CenturionBattery(device);
             if (device.IsA30) { device.Battery = A30Protocol.LastBattery.Battery; device.Charging = A30Protocol.LastBattery.Charging; }
             if (racing != null) device.Version = Version(device.Path);
             if (device.IsG29 || device.IsG29InOtherMode) device.Name = RacingGear.Names["C24F"][0];
@@ -580,12 +585,12 @@ static class Devices
 
     public static FoundDevice ReadBattery(FoundDevice device)
     {
-        // A PRO X 2 or G522 that's off reads -1 while its dongle answers: a rescan wouldn't find more, and it's read again on the
+        // A PRO X 2, G522 or G735 that's off reads -1 while its dongle answers: a rescan wouldn't find more, and it's read again on the
         // next turn.
-        if (device.IsBridgedHeadset)
+        if (device.IsBridgedHeadset || device.IsG735)
         {
             var reading = new FoundDevice { Name = device.Name, Path = device.Path };
-            return ProX2Battery(reading) ? reading : null;
+            return (device.IsG735 ? G735Battery(reading) : ProX2Battery(reading)) ? reading : null;
         }
         if (device.IsA50X)
         {
@@ -616,6 +621,7 @@ static class Devices
     static void CenturionBattery(FoundDevice device)
     {
         if (device.IsBridgedHeadset) { ProX2Battery(device); return; }
+        if (device.IsG735) { G735Battery(device); return; }
         try
         {
             using (var baseStation = new A50XBaseStation(device.Path, true))
@@ -643,6 +649,23 @@ static class Devices
                 if (reply[0] > 100) return true;
                 device.Battery = reply[0];
                 device.Charging = reply[2] == 1 || reply[2] == 2;
+                return true;
+            }
+        }
+        catch (Exception) { return false; }
+    }
+
+    // Returns whether the dongle could be opened: with the headset off, it answers nothing or an error.
+    static bool G735Battery(FoundDevice device)
+    {
+        try
+        {
+            using (var dongle = new G735Dongle(device.Path, true))
+            {
+                try { G735Protocol.ReadBattery(dongle, device); }
+                catch (TimeoutException) { }
+                catch (HidppError) { }
+                catch (NotSupportedException) { }
                 return true;
             }
         }
@@ -732,6 +755,7 @@ class DeviceWatcher : IDisposable
         var stream = new FileStream(handle, FileAccess.ReadWrite, 1, true);
         streams.Add(stream);
         var token = cancel.Token;
+        // Awaited: a blocking read would hold a thread pool thread for each port watched, and the pool adds new ones slowly.
         Task.Run(async () =>
         {
             var buffer = new byte[size];
@@ -743,11 +767,10 @@ class DeviceWatcher : IDisposable
                 catch (ObjectDisposedException) { return; }
                 catch (Exception ex)
                 {
-                    if (!done)
-                    {
-                        Log.Add("G-Lite", "error", "stopped listening to a device's events: " + ex.Message);
-                        Ended = true;
-                    }
+                    // Dispose closes the stream under the read: neither an error nor an end to report.
+                    if (done) return;
+                    Log.Add("G-Lite", "error", "stopped listening to a device's events: " + ex.Message);
+                    Ended = true;
                     return;
                 }
                 if (read >= 7)

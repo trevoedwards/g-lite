@@ -62,8 +62,8 @@ class HeadsetPicture : DrawnControl
     }
 }
 
-// The Sound section's Test sidetone row (HeadsetPage, ProX2Page): the headset's microphone opened for 30 s, since a headset may play
-// its sidetone only while an app uses the microphone, as the PRO X Wireless does.
+// The Sound section's Test sidetone row (HeadsetPage, ProX2Page, G735Page): the headset's microphone opened until Stop, or until the
+// screen is left, since a headset may play its sidetone only while an app uses the microphone, as the PRO X Wireless does.
 class SidetoneTest : IDisposable
 {
     public readonly int Row;
@@ -74,7 +74,6 @@ class SidetoneTest : IDisposable
     readonly Action<string, bool> showStatus;
     readonly Action stopped;
     MicrophoneCapture microphone;
-    DateTime testEnd;
 
     // whenStopped: called once the test ends, to show the screen's status again.
     public SidetoneTest(RowLayout rows, RoundedBox box, string microphoneName, Action<string, bool> show, Action whenStopped)
@@ -83,15 +82,10 @@ class SidetoneTest : IDisposable
         showStatus = show;
         stopped = whenStopped;
         Row = rows.Row(box);
-        text = Rows.Row(box, Row, "Test sidetone", "For 30 s");
+        text = Rows.Row(box, Row, "Test sidetone", "");
         button = Rows.Button(box, Row, "Test", "Test sidetone");
         button.Click += (s, e) => { if (microphone == null) Start(); else Stop(); };
-        testing.Tick += (s, e) =>
-        {
-            if (microphone == null) return;
-            if (DateTime.UtcNow > testEnd) { Stop(); return; }
-            microphone.RequeueBuffers();
-        };
+        testing.Tick += (s, e) => { if (microphone != null) microphone.RequeueBuffers(); };
     }
 
     public bool Running { get { return microphone != null; } }
@@ -108,12 +102,11 @@ class SidetoneTest : IDisposable
         if (microphoneIndex < 0) { showStatus("Couldn't find the headset's microphone in Windows", true); return; }
         try { microphone = new MicrophoneCapture(microphoneIndex); }
         catch (Exception ex) { showStatus(ex.Message, true); return; }
-        testEnd = DateTime.UtcNow.AddSeconds(30);
         testing.Start();
         button.Text = "Stop";
         button.Style = ButtonStyle.Primary;
         button.Invalidate();
-        showStatus("Talk now. You hear yourself at the sidetone level. The test stops after 30 s.", false);
+        showStatus("Talk now. You hear yourself at the sidetone level.", false);
     }
 
     public void Stop()

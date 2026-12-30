@@ -5,7 +5,47 @@ using System.Collections.Generic;
 static class SelfTest
 {
     static readonly string[] LayoutFiles =
-        { "g515-tkl.json", "g915-tkl.json", "g915.json", "g915-x.json", "g915-x-tkl.json", "g815.json", "g512-x-75.json", "g316-x-98.json", "g316-x-75.json", "g-full.json", "g-60.json", "g213.json", "g413.json", "g510.json", "g-pro.json", "g19.json", "g410.json", "g810.json", "g910.json", "mx-mechanical-mini.json", "mx-mechanical.json", "mx-keys-s.json", "craft.json", "k380.json" };
+        { "g515-tkl.json", "g915-tkl.json", "g915.json", "g915-x.json", "g915-x-tkl.json", "g815.json", "g512-x-75.json", "g316-x-98.json", "g316-x-75.json", "g-full.json", "g-60.json", "g213.json", "g413.json", "g510.json", "g-pro.json", "g19.json", "g710.json", "g410.json", "g810.json", "g910.json", "mx-mechanical-mini.json", "mx-mechanical.json", "mx-keys-s.json", "craft.json", "k380.json" };
+
+    static void CheckG710()
+    {
+        var found = new FoundDevice
+        {
+            Name = "G710 Gaming Keyboard", Kind = "keyboard", Link = "USB",
+            PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_c24d&mi_01&col03"
+        };
+        var keyboard = FakeG510.G710();
+        var model = G510Model.G710;
+        bool pluggedExact, exact, betweenExact;
+        var plugged = G710Lighting.Read(keyboard, out pluggedExact);
+        bool unlit = G510Keys.LitBank(keyboard, model, -1) == -1 && !G510Keys.GameMode(keyboard, model);
+        G510Keys.LightBank(keyboard, model, 1);
+        var levels = new G510Settings { GamingLevel = 2, OtherLevel = 0 };
+        G710Lighting.Set(keyboard, levels);
+        var between = FakeG510.G710();
+        between.Features[0x07] = new byte[] { 0x07, 0x00, 0x10, 0x00, 0x10 };
+        var nearest = G710Lighting.Read(between, out betweenExact);
+        Check(pluggedExact && !betweenExact && nearest.GamingLevel == 3 && found.IsG710 && !found.IsG19 && found.ShortName == "G710" && DeviceTable.For(found).Screen == typeof(G510Page)
+            && G510Model.For(found) == model && unlit && keyboard.Features[0x06].SequenceEqual(new byte[] { 0x06, 0x20 })
+            && G510Keys.LitBank(keyboard, model, -1) == 1 && plugged.GamingLevel == 4 && plugged.OtherLevel == 3
+            && keyboard.Features[0x07].SequenceEqual(new byte[] { 0x07, 0xDF, 0x07, 0x00, 0x00 }) && G710Lighting.Read(keyboard, out exact).Same(levels) && exact
+            && levels.ToText() == "levels,2,0" && G510Settings.FromText("levels,2,0").Same(levels)
+            && G510Settings.FromText("levels,5,0") == null && !levels.Same(new G510Settings())
+            && KeyLayout.Load("g710.json").KeyIds().Count(id => id == 0) == 6 + 96
+            && KeyLayout.Load("g710.json").KeyIds().Count(id => id == 1) == 8,
+            "the G710+ gets the G510's screen with two light levels: set in feature 08, 0 the brightest, read in 07; M2 lights as 20 in 06; "
+                + "in its picture WASD and the arrows are their own zone");
+        int keys, banks;
+        var bindings = G510Keys.FromText("80000000 800300E9 90000000", 6);
+        Check(model.Decode(new byte[] { 0x03, 0x21, 0x40, 0x00, 0, 0, 0, 0 }, 8, out keys, out banks) && keys == 0x21 && banks == 4
+            && !model.Decode(new byte[] { 0x04, 0x00, 0x04, 0x01, 0, 0, 0, 0 }, 8, out keys, out banks)
+            && G710Lighting.Changed(new byte[] { 0x04, 0x00, 0x04, 0x01, 0, 0, 0, 0 }, 8)
+            && !G710Lighting.Changed(new byte[] { 0x03, 0x00, 0x04, 0x01, 0, 0, 0, 0 }, 8)
+            && G710Keys.Table(null).SequenceEqual(Hex("091E1F20212223000000000000"))
+            && G710Keys.Table(bindings).SequenceEqual(Hex("091E0000212223000000000000")),
+            "the G710+'s reports: 03 with G1, G6 and M3 down, 04 when its light is set by its own buttons; the G keys G-Lite acts on, Disabled "
+                + "too, type nothing in 09, the others 1 to 6");
+    }
 
     static bool LightsM3(FakeG510 keyboard)
     {
@@ -1037,12 +1077,18 @@ static class SelfTest
         staleKeys[0x15] = Hex("00090000");
         Check(Refused(() => G515KeyFiles.StoreKeys(fileKeyboard, staleKeys, Bindings.Copy(manyKeys)))
             && G515KeyFiles.ReadBindings(fileKeyboard).Data.SequenceEqual(manyRead.Data), "a pointer to a macro file that moved isn't saved");
-        // A macro with a jump, or a macro record of a layout not seen: the file doesn't move, and nothing is written.
-        foreach (var odd in new[] { "0201000000000000090000", "0201000000000100090000" })
+        // A macro with a jump (forward, or back to its own start), or a macro record of a layout not seen: the file doesn't move, and
+        // nothing is written.
+        foreach (var odd in new[]
+        {
+            new[] { "0201000000000000090000", "6000090005430004440004FF" },
+            new[] { "0201000000000000090000", "4300044400046000090000FF" },
+            new[] { "0201000000000100090000", "430004440004FF" }
+        })
         {
             var jumping = new FakeHidpp();
-            var jumpMacro = odd == "0201000000000000090000" ? Hex("6000090005430004440004FF") : Hex("430004440004FF");
-            var oddBindings = Hex("0001" + odd);
+            var jumpMacro = Hex(odd[1]);
+            var oddBindings = Hex("0001" + odd[0]);
             jumping.Flash[0x0008] = Hex(boundProfileHex.Replace("0002FFFFFFFF", "0003FFFFFFFF"));
             jumping.Flash[0x0009] = jumpMacro;
             jumping.Flash[0x000A] = oddBindings;
@@ -1058,7 +1104,7 @@ static class SelfTest
             jumpKeys[0x13] = Macros.Taps(Enumerable.Range(0x04, 26).Select(usage => new byte[] { 0, (byte)usage }).ToList());
             Check(Refused(() => G515KeyFiles.StoreKeys(jumping, jumpKeys, jumpWere)) && jumping.Flash[0x0000].SequenceEqual(jumpDirectory)
                 && jumping.Flash[0x0009].SequenceEqual(jumpMacro) && jumping.Flash[0x000A].SequenceEqual(oddBindings),
-                "a macro file G-Lite can't move whole stays (" + odd + ")");
+                "a macro file G-Lite can't move whole stays (" + string.Join(", ", odd) + ")");
         }
         // A save that stops before the directory: the files it lists read as they were, and the save goes through again.
         var stopped = Bindings.Copy(manyKeys);
@@ -1432,9 +1478,9 @@ static class SelfTest
         var a30Collections = new[] { new[] { 0x000C, 1 }, new[] { 0xFF03, 3 }, new[] { 0xFF03, 2 }, new[] { 0xFF03, 1 }, new[] { 0xFF00, 1 } };
         Check(Array.FindIndex(a30Collections, collection => Devices.IsVendorCollection(0xFF03, collection[0], collection[1])) == 3
             && Devices.IsVendorCollection(0xFF32, 0xFF32, 0x0074), "the A30's collection is its page's usage 1");
-        // The A30's frames as captured on a real one (docs/research/a30.md): volume 16 set, and the headset's volume and battery events.
-        var volumeFrame = A30Dongle.Frame(0x07, 0x11, new byte[] { 0x10 });
-        Check(volumeFrame.Length == 47 && volumeFrame.Take(19).SequenceEqual(Hex("F200011E0C8240 0000F20004000000 00071110".Replace(" ", "")))
+        // The A30's frames (docs/research/a30.md): volume 16 set, in the G735's header, and the headset's volume and battery events as captured.
+        var volumeFrame = A30Dongle.Frame(0x07, 1, 0x10);
+        Check(volumeFrame.Length == 47 && volumeFrame.Take(19).SequenceEqual(Hex("F201051EFA8240 CE00000020000000 00071E10".Replace(" ", "")))
             && volumeFrame.Skip(19).All(value => value == 0), "an A30 volume frame");
         Func<string, byte[]> a30Message = start => A30Dongle.Message(Hex(start.Replace(" ", "")).Concat(new byte[64]).ToArray());
         var a30Heard = new A30Settings();
@@ -1459,7 +1505,7 @@ static class SelfTest
         var a30BoomOnly = new A30Settings { Sidetone = new[] { -1, 40 } };
         var a30Written = A30Protocol.Write(a30Fake, a30BoomOnly, a30BoomOnly, null).Count;
         A30Protocol.Write(a30Fake, a30BoomOnly, a30BoomOnly, a30Preset);
-        Check(a30Silent && a30Written == 0 && a30Fake.LastFrame[11] == 5 && a30Fake.LastFrame[16] == 0x08 && a30Fake.LastFrame[17] >> 4 == 1
+        Check(a30Silent && a30Written == 0 && a30Fake.LastFrame[11] == 0x20 && a30Fake.LastFrame[16] == 0x08 && a30Fake.LastFrame[17] >> 4 == 1
             && a30Fake.LastFrame[18] == 1 && a30Fake.LastFrame[19] == 40, "an A30 is only written what it said it holds");
         // The volume can be set once the headset turned off, its level not known (a30-004f-20261229-1731.txt); not knowing it is never sent.
         var a30NoLevel = new A30Settings();
@@ -1479,6 +1525,66 @@ static class SelfTest
         var a30Equalizer = A30Protocol.Write(a30Fake, a30Footstep, a30Three, null);
         Check(!a30TooEarly && a30Equalizer.Contains(A30Protocol.Equalizer) && a30Fake.LastFrame[16] == 0x0E && a30Fake.LastFrame[17] >> 4 == 1
             && a30Fake.LastFrame[18] == 0x81 && A30Protocol.Write(a30Fake, a30Three, a30Footstep, null).Count == 0, "an A30's equalizer that isn't known");
+        // So is the volume, in a headset that never said it (a30-004f-20261229-2024.txt).
+        var a30NoVolume = new A30Settings();
+        var a30Quiet = new A30Settings { Volume = 9 };
+        bool a30VolumeTooEarly = A30Protocol.Write(a30Fake, a30Quiet, a30NoVolume, null).Count > 0;
+        A30Protocol.Heard(Hex("08000200640164"), a30NoVolume, a30Quiet);
+        A30Protocol.Heard(Hex("09000200020102"), a30NoVolume, a30Quiet);
+        A30Protocol.Heard(Hex("0A0000"), a30NoVolume, a30Quiet);
+        var a30VolumeWritten = A30Protocol.Write(a30Fake, a30Quiet, a30NoVolume, null);
+        Check(!a30VolumeTooEarly && a30NoVolume.Volume == -1 && a30VolumeWritten.SetEquals(new[] { A30Protocol.Volume })
+            && a30Fake.LastFrame[16] == 0x07 && a30Fake.LastFrame[17] >> 4 == 1 && a30Fake.LastFrame[18] == 9
+            && A30Protocol.Write(a30Fake, a30NoVolume, a30Quiet, null).Count == 0, "an A30's volume that was never heard");
+        // The report's questions: only reads, and only two when they aren't answered. Once they are, the settings' too, the battery's at
+        // the index answered, past an event that comes in between.
+        var a30Unanswering = new FakeA30();
+        var a30NoAnswer = A30Protocol.Questions(() => a30Unanswering);
+        Check(a30Unanswering.Asked.Count == 2 && a30Unanswering.Asked[0].SequenceEqual(Hex("F201051EFA8240CE0000002000000000" + "000E0104").Concat(new byte[27]))
+            && a30Unanswering.Asked[1].SequenceEqual(Hex("F201051EFA8240CE0000002000000000" + "020E").Concat(new byte[29]))
+            && a30NoAnswer.Split(new[] { "no answer" }, StringSplitOptions.None).Length == 3, "an A30's questions, unanswered");
+        var a30Answering = new FakeA30();
+        // The mix is elsewhere, the others where they're known to be; a message of the name's index isn't listed.
+        foreach (var text in new[] { "07001000", "000E02", "020E3B3202", "000E07", "070E1000", "000E08", "080E020028", "04006162", "000E09", "090E020001", "000E0B", "000E0E", "0E0E80", "000E0C", "0C0E1E1E" })
+            a30Answering.Heard.Enqueue(Hex("F200000C1E82400000F200" + (text.Length / 2 + 1).ToString("X2") + "00000000" + text).Concat(new byte[32]).ToArray());
+        var a30Answered = A30Protocol.Questions(() => a30Answering);
+        Check(a30Answering.Asked.Select(frame => (int)frame[16]).SequenceEqual(new[] { 0, 2, 0, 7, 0, 8, 0, 9, 0, 0, 14, 0, 12 }) && a30Answering.Asked.All(frame => frame[17] == 0x0E)
+            && a30Answering.Heard.Count == 0 && !a30Answered.Contains("no answer") && !a30Answered.Contains("61 62"), "an A30's questions, answered");
+        // The answers: to a read as an event is, to a write that it was taken, and an error is neither.
+        var a30Told = new A30Settings();
+        Check(A30Protocol.Heard(Hex("0A0E07"), a30Told) == A30Protocol.Mix && a30Told.Mix == 7 && A30Protocol.BatteryHeard(Hex("020E3B3202")).Battery == 59
+            && A30Protocol.Taken(Hex("071E10")) == A30Protocol.Volume && A30Protocol.Heard(Hex("071E10"), a30Told) == 0 && a30Told.Volume == -1
+            && A30Protocol.Taken(Hex("0910020000010000")) == 0 && A30Protocol.Taken(Hex("FF071E05")) == 0 && A30Protocol.Refused(Hex("FF071E05")) == A30Protocol.Volume && A30Protocol.Refused(Hex("FF070E05")) == 0
+            && A30Protocol.Refused(Hex("071E10")) == 0 && A30Protocol.Heard(Hex("FF071E05"), a30Told) == 0,
+            "an A30's answers");
+        Check(A30Protocol.Questions(() => { throw new System.IO.IOException("gone"); }).Contains("failed: gone"), "an A30's questions that can't be asked");
+        // Turn off after: asked for with its own software id, forgotten when it's elsewhere or missing, and written with the minutes twice.
+        var a30Timer = new FakeA30();
+        A30Protocol.AskSleep(a30Timer);
+        bool a30TimerAsked = a30Timer.LastFrame.Skip(16).Take(4).SequenceEqual(Hex("000C0108"));
+        var a30Timed = new A30Settings();
+        var a30Sixty = new A30Settings { Sleep = 60 };
+        bool a30TimerTooEarly = A30Protocol.Write(a30Timer, a30Sixty, a30Timed, a30Sixty).Count > 0;
+        Check(a30TimerAsked && !a30TimerTooEarly && A30Protocol.Heard(Hex("0C0E1E1E"), a30Timed) == A30Protocol.Sleep && a30Timed.Sleep == 30
+            && A30Protocol.Write(a30Timer, a30Sixty, a30Timed, null).SetEquals(new[] { A30Protocol.Sleep })
+            && a30Timer.LastFrame.Skip(16).Take(5).SequenceEqual(Hex("0C1E3C3C00")) && A30Protocol.Write(a30Timer, a30Timed, a30Timed, null).Count == 0
+            && A30Protocol.SleepFound(Hex("000C0C0000")) && !A30Protocol.SleepFound(Hex("000E0C0000")) && !A30Protocol.SleepFound(Hex("000C0B0000")) && A30Protocol.ListDiffers(Hex("000C0B0000"))
+            && A30Protocol.ListDiffers(Hex("FF000C05")) && !A30Protocol.ListDiffers(Hex("FF000C02")) && !A30Protocol.ListDiffers(Hex("000C0C0000")) && !A30Protocol.ListDiffers(Hex("000E0B0000"))
+            && A30Settings.FromMemory(a30Sixty.ToMemory()).Sleep == 60 && A30Settings.FromText(new A30Settings().ToText()).Sleep == -1,
+            "an A30's Turn off after");
+        // Then the rest is read, only read, and the equalizer looked up with an id of its own.
+        a30Timer.Asked.Clear();
+        A30Protocol.ReadKnown(a30Timer);
+        Check(string.Join(" ", a30Timer.Asked.Select(frame => frame[16].ToString("X2") + frame[17].ToString("X2"))) == "020E 070E 080E 090E 0A0E 0C0E 000A"
+            && a30Timer.LastFrame[18] == 0x02 && a30Timer.LastFrame[19] == 0x01
+            && A30Protocol.EqualizerFound(Hex("000A0E")) && !A30Protocol.EqualizerFound(Hex("000C0E")) && A30Protocol.ListDiffers(Hex("000A0F"))
+            && A30Protocol.ListDiffers(Hex("FF000A05")) && !A30Protocol.ListDiffers(Hex("000A0E")), "an A30's settings read");
+        // With another feature list, the volume and the equalizer wait for their own events, also after a restart.
+        var a30Other = new A30Settings { Sidetone = new[] { 1, 1 }, NoiseGate = new[] { 1, 1 }, Mix = 1 };
+        bool a30KnownList = a30Other.TakesVolume && a30Other.TakesEqualizer;
+        a30Other.OtherFeatureList = true;
+        a30Other = A30Settings.FromMemory(a30Other.ToMemory());
+        Check(a30KnownList && a30Other.Mix == 1 && !a30Other.TakesVolume && !a30Other.TakesEqualizer, "an A30 with another feature list");
         // The PRO X 2 LIGHTSPEED's frames (docs/research/prox2.md): HeadsetControl's `51 04 00 02 11 99`, and a call through the bridge,
         // `<bridge> <1 << 4 | swid> <length BE16> 00 <feature index> <fn/swid> <parameters>`.
         var direct = ProX2Dongle.Frame(ProX2Dongle.Unaddressed, 0, new byte[] { 0x02, 0x11, 0x99 });
@@ -1589,6 +1695,40 @@ static class SelfTest
         var g522Found = new FoundDevice { Name = "G522 LIGHTSPEED", PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_0b18&mi_03&col03" };
         var g522Cable = new FoundDevice { Name = "G522 LIGHTSPEED", PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_0b19&mi_03&col03" };
         Check(g522Found.IsG522 && !g522Found.IsProX2 && g522Found.ShortName == "G522" && !g522Cable.IsBridgedHeadset, "a G522 by its dongle's id");
+        // The G735's frame, as TaskbarVitals sends G HUB's battery lookup, and what it answers (docs/research/g735.md).
+        Check(BitConverter.ToString(G735Dongle.Frame(0, 0x0B, new byte[] { 0x01, 0x04 }), 0, 21).Replace("-", " ")
+            == "F2 01 05 1E FA 82 40 CE 00 00 00 20 00 00 00 00 00 0B 01 04 00" && G735Dongle.Frame(0, 0, new byte[29]).Length == 271, "a G735 frame");
+        var g735 = new FakeG735 { Charging = true };
+        var g735Battery = new FoundDevice();
+        var g735State = G735Protocol.Read(g735);
+        Check(G735Protocol.ReadBattery(g735, g735Battery) && g735Battery.Battery == 41 && g735Battery.Charging && g735State.HasLight
+            && g735State.Set.ToText() == "4,30|" && g735State.Layout.SidetoneLevels == 10, "a G735 read");
+        var g735Want = new G735Settings { Sidetone = 7, SleepMinutes = 45, Light = new G735Light { Colors = new[] { 0x102030, 0x405060 } } };
+        var g735Sent = g735State.Set.Clone();
+        G735Protocol.Write(g735, g735State, g735Want, g735Sent);
+        Check(g735.Sidetone == 7 && g735.SleepTimers.SequenceEqual(new byte[] { 45, 0x01, 0x10 }) && g735.Shown.SequenceEqual(new[] { 0x102030, 0x405060 })
+            && g735Sent.ToText() == g735Want.ToText(), "a G735's settings and light written");
+        Check(G735Settings.FromText(g735Want.ToText()).ToText() == g735Want.ToText() && G735Settings.FromText("7,45|").Light == null
+            && G735Settings.FromText("7,45") == null && G735Settings.FromText("7,45|static 102030") == null
+            && G735Settings.FromText("7,45|blink 102030 405060") == null, "G735 presets");
+        // Refused at the colours: handed back, and neither the new light nor the one before is noted as shown.
+        g735.Refusing = 0x0635;
+        g735Want.Light.Off = true;
+        bool lightRefused = false;
+        try { G735Protocol.Write(g735, g735State, g735Want, g735Sent); }
+        catch (HidppError) { lightRefused = true; }
+        Check(lightRefused && g735Sent.Light == null && !g735.HostMode && !g735.Controlled, "a G735 light refused is handed back");
+        var oddState = G735Protocol.Read(new FakeG735 { TwoMicrophones = true, SleepTimers = new byte[] { 30, 1, 16, 9 } });
+        Check(oddState.Set.Sidetone == -1 && oddState.Set.SleepMinutes == -1 && oddState.HasLight, "a G735's settings in another layout are left alone");
+        bool g735Off = false;
+        try { G735Protocol.Read(new FakeG735 { Off = true }); }
+        catch (TimeoutException) { g735Off = true; }
+        Check(g735Off, "a G735 that's off");
+        var g735Report = G735Protocol.Report(new FakeG735());
+        Check(g735Report.Contains("02 0104  01 01 04 00 02") && g735Report.Contains("0104 fn0=29 1E 00") && g735Report.Contains("0636 fn0=none")
+            && g735Report.Contains("0634 fn2=01") && !g735Report.Contains("stopped"), "a G735 report");
+        var g735Found = new FoundDevice { Name = "G735 Gaming Headset", PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_0ad8&mi_00&col04" };
+        Check(g735Found.IsG735 && !g735Found.IsBridgedHeadset && !g735Found.IsA30 && g735Found.SettingsKey == "g735", "a G735 by its dongle's id");
         Check(new FoundDevice { Name = "G Pro Wireless Gaming Mouse" }.SettingsKey == "gprowireless", "profile names for a device");
         // A battery icon takes the lowest threshold its level is at or below, the charging colour while charging, else none (the taskbar's ink).
         var batteryIcon = BatteryIcon.FromText("G915|30D050|40:FF8000,20:FF2020");
@@ -1818,6 +1958,8 @@ static class SelfTest
             && Bindings.Describe(Hex("90000000")) == "Disabled" && Bindings.Find(Bindings.KeyboardActions, Hex("9000FF00")) >= 0
             && Bindings.Names(new FoundDevice { Models = "USB C08B" }, 11)[5] == "Sniper"
             && Bindings.Names(new FoundDevice { WirelessId = 0x40BB }, 6)[5] == "DPI button"
+            && Bindings.Names(new FoundDevice { WirelessId = 0x40BC }, 6)[5] == "DPI button"
+            && Bindings.Names(new FoundDevice { Path = @"\\?\hid#vid_046d&pid_c0a7&mi_02" }, 6)[3] == "Thumb, back"
             && Bindings.Names(new FoundDevice { Models = "USB C332" }, 11)[9] == "Wheel tilt right"
             && Bindings.Names(new FoundDevice { Models = "USB C080" }, 6)[5] == "DPI button"
             && Bindings.Names(new FoundDevice { Path = @"\\?\hid#vid_046d&pid_c07e" }, 8)[7] == "DPI up"
@@ -1825,8 +1967,8 @@ static class SelfTest
             && Bindings.Names(new FoundDevice { Hidpp10 = true, Path = @"\\?\hid#vid_046d&pid_c07c" }, 13)[8] == "DPI down"
             && Bindings.Names(new FoundDevice { Models = "Bluetooth B046" }, 6)[3] == "Thumb, back"
             && Bindings.Names(new FoundDevice { WirelessId = 0x4074 }, 6)[4] == "Thumb, front",
-            "factory special bindings (90 xx FF FF) are named, the G502 HERO gets the G502's button names, and the G305 and G305 X "
-                + "name their thumb and DPI buttons");
+            "factory special bindings (90 xx FF FF) are named, the G502 HERO gets the G502's button names, and the G305, G305 X "
+                + "and G304 X name their thumb and DPI buttons");
         Check(Bindings.Describe(Hex("8002005E")) == "Keypad 6" && Bindings.Describe(Hex("80020056")) == "Keypad -"
             && Bindings.Describe(Hex("80020062")) == "Keypad 0" && Bindings.Usage(System.Windows.Forms.Keys.NumPad6) == 0x5E
             && Bindings.Usage(System.Windows.Forms.Keys.Subtract) == 0x56 && Bindings.Usage(System.Windows.Forms.Keys.NumPad0) == 0x62,
@@ -1846,6 +1988,9 @@ static class SelfTest
             { 8, Enumerable.Repeat((byte)0x43, 255).ToArray() },
             { 9, Hex("43000460000900000000").Concat(Enumerable.Repeat((byte)0x00, 245)).ToArray() },
             { 10, macroSector("430004800000FF") },
+            // Jumps alone, to each other: no step is ever added.
+            { 11, macroSector("60000C0000") },
+            { 12, macroSector("60000B0000") },
         };
         Func<int, int, string> macroText = (sector, offset) =>
         {
@@ -1855,7 +2000,7 @@ static class SelfTest
         Check(macroText(6, 0) == "A" && macroText(6, 0x0A) == "A" && macroText(4, 0) == "A, S, D"
             && macroText(7, 0) == "A, held until released" && macroText(7, 8) == "Left click (repeats while held)"
             && macroText(7, 0x13) == "Shift, Mute, Scroll up ×2" && macroText(7, 0x1C) == "Y (repeats until the profile changes)"
-            && macroText(8, 0) == null && macroText(9, 0) == null && macroText(10, 0) == null
+            && macroText(8, 0) == null && macroText(9, 0) == null && macroText(10, 0) == null && macroText(11, 0) == null
             && Macros.Describe(Hex("00060000"), new Dictionary<string, string> { { "00060000", "Macro: A" } }) == "Macro: A"
             && Macros.Describe(Hex("00060000"), null) == "Macro",
             "macros (format 1) are followed through jumps and named by what they press, and broken ones read as null");
@@ -2152,6 +2297,16 @@ static class SelfTest
             "a format 5 save on a 0x8071 mouse (the G502 X PLUS) writes the light's records and half copy in slots 0 and 1 (it lights "
                 + "its one cluster from slot 1, libratbag's G502X_PLUS quirk) and, told to, the flags at 0xFC to 0, as on formats 6 to 8 "
                 + "(OMM); profile 1's Off reads from 0xD0");
+        var g502xPlusPerLed = MouseProtocol.Build(g502xPlusBefore, new MouseSettings
+        {
+            Dpi = 1600, Stage = 2, Light = new MouseLight { Effect = MouseProtocol.EachLed, Leds = new[] { 0xFF0000, 0x00FF00 } }
+        }, 0, g502xPlusState.Clusters, true);
+        var g502xPlusOffOnly = MouseProtocol.Build(g502xPlusBefore, new MouseSettings { Dpi = 1600, Stage = 2, Light = g502xPlusRed }, 0,
+            new List<byte[]> { new byte[] { 0x00 } }, true);
+        Check(g502xPlusPerLed.Skip(0xD0).Take(0x2D).SequenceEqual(g502xPlusBefore.Skip(0xD0).Take(0x2D))
+            && g502xPlusOffOnly.Skip(0xD0).Take(0x2D).SequenceEqual(g502xPlusBefore.Skip(0xD0).Take(0x2D)),
+            "a format 5 save that writes no light record (Each LED, or an effect its cluster doesn't have) leaves the records and the "
+                + "flags at 0xFC as read");
         var factoryLit = FakeMouse.G502XPlus();
         factoryLit.Sectors[1] = (byte[])factoryLit.Sectors[2].Clone();
         var factoryLitBefore = (byte[])factoryLit.Sectors[1].Clone();
@@ -2302,6 +2457,12 @@ static class SelfTest
                 Zones = { { 0, new Dictionary<int, int>() } } }.SavesRgbLight,
             "a format 7 save on a 0x8071 mouse writes the light's records and half copy, and the flags at 0xFC to 0 (OMM), only when "
                 + "given the clusters; the light reads from 0xD0; a mouse with 0x8070 zones doesn't");
+        var g305xPerLed = MouseProtocol.BuildWide(g305xProfile, new MouseSettings
+        {
+            Dpi = 800, Stage = 0, Light = new MouseLight { Effect = MouseProtocol.EachLed, Leds = new[] { 0xFF0000, 0x00FF00 } }
+        }, false, g305xRead.Clusters);
+        Check(g305xPerLed.Skip(0xD0).Take(0x2D).SequenceEqual(g305xProfile.Skip(0xD0).Take(0x2D)),
+            "a format 7 save that writes no light record (Each LED) leaves the flags at 0xFC as read");
         var superstrike = FakeMouse.Superstrike();
         var superstrikeRead = MouseProtocol.Read(superstrike);
         var superstrikeProfile = (byte[])superstrike.Sectors[0x0001].Clone();
@@ -2780,7 +2941,7 @@ static class SelfTest
         var g510Switch = new FakeG510 { GameMode = true };
         Check(g510Keys.Length == 18 && G510Keys.ToText(g510Keys).StartsWith("80020105 800300E9 80000000 ")
             && G510Keys.FromText(G510Keys.ToText(g510Keys), 18).Zip(g510Keys, (x, y) => x.SequenceEqual(y)).All(same => same)
-            && G510Keys.GameMode(g510Switch) && !G510Keys.GameMode(new FakeG510())
+            && G510Keys.GameMode(g510Switch, G510Model.G510) && !G510Keys.GameMode(new FakeG510(), G510Model.G510)
             && G510Keys.LitBank(g510Switch, G510Model.G510, 2) == 0 && LightsM3(g510Switch)
             && KeyLayout.Load("g510.json").KeyIds().Count(id => id >= 0) == 18 + 104,
             "the G510's G key bindings read back from their text, unbound keys as Disabled; its Game mode switch is bit 2 of byte 3 of "
@@ -2802,6 +2963,7 @@ static class SelfTest
             && KeyLayout.Load("g19.json").KeyIds().Count(id => id >= 0) == 12 + 104,
             "the G19 gets the G510's screen, with its colour in feature 07 and its M keys lit in 05 (M3 as 20); 12 G keys, all lit in "
                 + "its picture with the 104 others");
+        CheckG710();
         CheckWheel();
         var keyBTap = Macros.Taps(new[] { new byte[] { 0x00, 0x05 } });
         var presetButtons = new[] { new byte[] { 0x80, 0x01, 0x00, 0x01 }, new byte[] { 0x00, 0x06, 0x00, 0x00 }, keyBTap };
@@ -3295,6 +3457,95 @@ static class SelfTest
         Check(mouseSpy.Calls.Count > 20
             && mouseSpy.Calls.All(call => Report.IsRead(call.Item1, call.Item2, call.Item3)),
             "the mouse report only reads");
+        var plus = FakeMouse.G502XPlus();
+        plus.StoredEffects[0] = new FakeMouse.StoredEffect();
+        plus.StoredEffects[1] = new FakeMouse.StoredEffect(576, "Colours of the whole strip");
+        var plusSpy = new Recorder(plus);
+        var plusReport = Report.Build(plusSpy, new FoundDevice
+            { Name = "G502 X PLUS", Kind = "mouse", Index = 1, WirelessId = 0x4099, Features = new[] { 0x0003, 0x00D0, 0x8071 } }, "MousePage");
+        Check(plusReport.Contains("entity 11=08") && plusReport.Contains("stored effect 0=FF 01 01 00 00 00 FF FF")
+            && plusReport.Contains("stored effect 1=FF 01 01 00 00 01 02 40") && plusReport.Contains("\"Colours of the whole strip\"")
+            && plusReport.Contains("stored effect 9=") && !plusReport.Contains("stored effect 10=")
+            && plusSpy.Calls.All(call => Report.IsRead(call.Item1, call.Item2, call.Item3) && call.Item1 != 0x00D0),
+            "the report lists the effects kept on a G502 X PLUS and never calls 0x00D0");
+        var litPlus = FakeMouse.G502XPlus(true);
+        var litPlusMouse = new HidppMouse { HasEffectSlots = true };
+        var litPlusBefore = (byte[])litPlus.Sectors[1].Clone();
+        Func<int, int[]> ledsOf = color => Enumerable.Range(0, 8).Select(led => color + led).ToArray();
+        // Each save as the page does it: what's read, then what the profile holds.
+        Func<int, MouseProtocol.State> saveLeds = color =>
+        {
+            var read = litPlusMouse.Read(litPlus);
+            litPlusMouse.Save(litPlus, read, (byte[])litPlus.Sectors[1].Clone(), new MouseSettings
+                { Dpi = 1600, Stage = 2, Light = new MouseLight { Effect = MouseProtocol.EachLed, Bright = 80, Leds = ledsOf(color) } });
+            return litPlusMouse.Read(litPlus);
+        };
+        Func<string> slotsPlayed = () => litPlus.Sectors[1][0xD1] + ":" + string.Join("", litPlus.StoredEffects.Take(6).Select(effect => effect.Used ? "1" : "0"));
+        var litState = saveLeds(0xFF0020);
+        Check(litState.SavesEachLed && MouseProtocol.Valid(litPlus.Sectors[1]) && litState.Light != null && litState.Light.Effect == MouseProtocol.EachLed
+            && litState.Light.Bright == 80 && litState.Light.Leds.SequenceEqual(ledsOf(0xFF0020))
+            && BitConverter.ToString(litPlus.Sectors[1], 0xD0, 0x2D) == "0C-02-00-00-00-01-00-20-50-00-00-00-00-00-00-00-00-00-00-00-00-00"
+                + "-0C-02-00-00-00-01-00-20-28-00-00-00-00-00-00-00-00-00-00-00-00-00-03"
+            && litPlus.Sectors[1].Take(0xD0).Where((value, at) => at > 12).SequenceEqual(litPlusBefore.Take(0xD0).Where((value, at) => at > 12))
+            && BitConverter.ToString(litPlus.StoredEffects[2].Commands, 0, 52)
+                == "1B-01-FF-00-20-02-FF-00-21-03-FF-00-22-04-FF-00-23-1B-05-FF-00-24-06-FF-00-25-07-FF-00-26-08-FF-00-27"
+                + "-7B-00-00-00-00-01-00-00-00-00-00-00-00-00-00-00-00-FF"
+            && System.Text.Encoding.ASCII.GetString(litPlus.StoredEffects[2].Name, 0, 7) == "G-Lite\0" && slotsPlayed() == "2:111000",
+            "Each LED saved on a G502 X PLUS on its cable goes in the first empty slot, which the profile plays, and reads back");
+        // The second colours go beside the first, the third over them; the same colours again are found where they are.
+        saveLeds(0x00FF00);
+        var second = slotsPlayed();
+        saveLeds(0x0000F0);
+        var third = slotsPlayed();
+        saveLeds(0x00FF00);
+        Check(second == "3:111100" && third == "2:111100" && slotsPlayed() == "3:111100" && !litPlus.WroteElsewhere
+            && System.Text.Encoding.ASCII.GetString(litPlus.StoredEffects[1].Name, 0, 6) == "Second",
+            "Each LED's later saves take turns between two slots, and other effects are left alone");
+        var litProfile = (byte[])litPlus.Sectors[1].Clone();
+        litPlus.FailsAtPacket = 9;
+        bool uploadRefused = false;
+        try { saveLeds(0xABCD00); } catch (RefusedException) { uploadRefused = true; }
+        Check(uploadRefused && litPlus.Sectors[1].SequenceEqual(litProfile) && litPlusMouse.Read(litPlus).Light.Leds.SequenceEqual(ledsOf(0x00FF00)),
+            "an upload that stops halfway leaves the profile and the light it plays");
+        litPlus.FailsAtPacket = -1;
+        litPlus.SilentAtPacket = 9;
+        bool uploadTimedOut = false;
+        try { saveLeds(0xABCD00); } catch (TimeoutException) { uploadTimedOut = true; }
+        litPlus.SilentAtPacket = -1;
+        litPlus.RefuseWrites = true;
+        bool profileRefused = false;
+        litPlus.Frames = 0;
+        try { saveLeds(0x777700); } catch (HidppError) { profileRefused = true; }
+        litPlus.RefuseWrites = false;
+        Check(uploadTimedOut && profileRefused && litPlus.Frames == 1 && litPlus.Sectors[1].SequenceEqual(litProfile),
+            "an upload the mouse doesn't answer is a timeout, which drops the connection; a profile it refuses brings the live colours back");
+        // Dimmed only: the slot stays, and nothing is uploaded.
+        litPlus.FailsAtPacket = 1;
+        var litDimmed = litPlusMouse.Read(litPlus);
+        litDimmed.Light.Bright = 30;
+        var litDimmedLight = litDimmed.Light.Clone();
+        litDimmed.Light.Bright = 80;
+        litPlusMouse.Save(litPlus, litDimmed, (byte[])litPlus.Sectors[1].Clone(), new MouseSettings { Dpi = 1600, Stage = 2, Light = litDimmedLight });
+        Check(litPlus.Sectors[1][0xD1] == 3 && litPlus.Sectors[1][0xD8] == 30 && litPlus.Sectors[1][0xEE] == 15, "Each LED's brightness is saved without an upload");
+        litPlus.FailsAtPacket = -1;        saveLeds(0xABCD00);
+        Check(slotsPlayed() == "2:111100", "the slot an upload stopped in is used again");
+        // Another profile playing slot 3 keeps it, and with every other place taken the save is refused.
+        litPlus.Sectors[3][0xD0] = 0x0C;
+        litPlus.Sectors[3][0xD1] = 0x03;
+        // One with G-Lite's name but not its id, and one marked unused that isn't empty: both another's.
+        litPlus.StoredEffects[4] = new FakeMouse.StoredEffect(9, "G-Lite");
+        litPlus.StoredEffects[5] = new FakeMouse.StoredEffect(9, "Mine") { Used = false };
+        saveLeds(0x123400);
+        Check(slotsPlayed() == "2:111110" && litPlusMouse.Read(litPlus).Light.Leds.SequenceEqual(ledsOf(0x123400)),
+            "with no slot free, the one only this profile plays is replaced, not another profile's");
+        litPlus.StoredEffects[2] = new FakeMouse.StoredEffect(9, "Mine");
+        bool fullRefused = false;
+        try { saveLeds(0x555500); } catch (RefusedException) { fullRefused = true; }
+        Check(fullRefused && !litPlus.WroteElsewhere && litPlus.StoredEffects[4].Frames == 9 && litPlus.StoredEffects[5].Frames == 9 && litPlusMouse.Read(litPlus).Light == null, "with every slot another's, nothing is replaced");
+        var radioPlus = FakeMouse.G502XPlus();
+        var radioState = litPlusMouse.Read(radioPlus);
+        Check(!radioState.SavesEachLed && radioState.SavesEachLedOnCable && !new HidppMouse().Read(FakeMouse.G502XPlus(true)).SavesEachLed,
+            "Each LED is saved only on the cable, and only on a G502 X PLUS");
         var keyboardSpy = new Recorder(new FakeHidpp());
         var keyboardReport = Report.Build(keyboardSpy, new FoundDevice
             {

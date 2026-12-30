@@ -334,7 +334,7 @@ class MousePage : DevicePage
         effectText = Rows.Row(lighting, effectRow, "Effect", "");
         effects = Rows.Dropdown(lighting, effectRow, "Effect");
         effects.Items.AddRange(mouse.Effects.Select(effect => effect.Name));
-        effects.Badge = index => index >= Effects.Length ? null : Effects[index].Id == MouseProtocol.EachLed ? "Live"
+        effects.Badge = index => index >= Effects.Length ? null : Effects[index].Id == MouseProtocol.EachLed ? (state != null && state.SavesEachLed ? "Experimental" : "Live")
             : MouseProtocol.IsFactoryEffect(Effects[index].Id) ? "Factory" : null;
         effects.Picked += index =>
         {
@@ -496,6 +496,8 @@ class MousePage : DevicePage
                     current.SetButton(slot, Unbound(factory, slot, count));
                 ButtonsEdited();
                 Save();
+                // It only asked (uploadAsked).
+                if (!saving) readOthers();
             }, message => { finished(); readOthers(); ShowStatus(message, true); });
         };
         macrosView.Unsaved = macro =>
@@ -582,6 +584,8 @@ class MousePage : DevicePage
         }
         // A G604's preset from when its light was offered holds one.
         if (state != null && !state.HasLight) shown.Light = preset.Light;
+        // Each LED read back from the mouse has another single colour and period, which it doesn't use.
+        if (preset.Light != null && preset.Light.Effect == MouseProtocol.EachLed && preset.Light.Same(shown.Light)) shown.Light = preset.Light;
         if (preset.ShiftStage < 0) shown.ShiftStage = -1;
         if (preset.ShiftDpi < 0) shown.ShiftDpi = -1;
         // A rate this mouse doesn't offer wasn't applied (ApplyPreset).
@@ -843,6 +847,7 @@ class MousePage : DevicePage
         // profile holds (State.SavedEffect).
         effectText.Hint.Text = LiveOnly ? "Live only: not saved to the mouse"
             : lit && light != null && MouseProtocol.IsFactoryEffect(light.Effect) ? "Must be saved to take effect"
+            : lit && light != null && light.Effect == MouseProtocol.EachLed && state.SavesEachLed ? "Experimental to save: keep the cable in"
             : lit && light == null && state.SavedEffect != null ? state.SavedEffect + ", as saved on the mouse"
             : lit && light == null ? "As saved on the mouse"
             : "";
@@ -1143,6 +1148,7 @@ class MousePage : DevicePage
         if (EachLedUnsaved(current.Light)) dirty = !SavedButLight;
         else if (!LiveOnly || !SavedButLight) dirty = true;
         sequence++;
+        uploadAsked = false;
         Edited();
         RefreshControls();
         ClearStatus();
@@ -1160,6 +1166,7 @@ class MousePage : DevicePage
         if (!state.ProfileOk) { ShowBroken(); return; }
         if (state.ReadOnly) { ShowStatus("Read only: G-Lite shows this mouse's settings but can't change them yet"); return; }
         if (!Keepable) { ShowStatus("No button is set to Left click. Set one to save.", true); return; }
+        if (uploadAsked) { ShowStatus("Uses the mouse's update feature: press Save again", true); return; }
         bool buttons = stored != null && !Bindings.Same(current.AllButtons, stored.AllButtons);
         bool rate = stored != null && state.Onboard && current.Rate > 0 && current.Rate != stored.Rate;
         // A format 6 to 8 mouse only takes its stages' DPI, so an edited stage waits for the save (HidppMouse.SendDpi). On a mouse
@@ -1200,7 +1207,7 @@ class MousePage : DevicePage
         bool liveLight = state.Savable && !state.Flash && !state.SaveOnly && state.HasLight
             && (eachLed || (!MouseProtocol.State.KnownFormat(state.Format) && !state.SavesRgbLight))
             && stored != null && current.Light != null && !current.Light.Same(stored.Light);
-        ShowStatus(liveLight && eachLed && !dirty ? "Each LED applied to the mouse"
+        ShowStatus(liveLight && eachLed && !dirty ? (state.SavesEachLedOnCable ? "Applied. To save it, connect the cable" : "Each LED applied to the mouse")
             : !dirty || state.SaveOnly ? "Matches the mouse"
             : liveLight && !eachLed ? "Lighting applied to the mouse; Save to mouse doesn't keep it on this mouse"
             : state.Savable ? "Applied to the mouse, not saved on it yet"
@@ -1251,10 +1258,23 @@ class MousePage : DevicePage
             entry => Usable(entry) != null, entry => Restore(entry, "the backup from " + When(entry)));
     }
 
+    // The first save on each screen takes a second press: the colours go through the mouse's firmware update feature, untried in G-Lite.
+    bool uploadWarned;
+    // The warning is up, until the next edit or read: a colour still being sent then doesn't replace it.
+    bool uploadAsked;
+
     void Save()
     {
+        if (state.SavesEachLed && !uploadWarned && current.Light != null && current.Light.Effect == MouseProtocol.EachLed && !current.Light.Same(state.Light))
+        {
+            uploadWarned = uploadAsked = true;
+            ClearStatus();
+            return;
+        }
+        uploadAsked = false;
         var want = current.Clone();
-        bool eachLed = EachLedUnsaved(want.Light);
+        // As saved, over the receiver, it isn't left out of anything.
+        bool eachLed = EachLedUnsaved(want.Light) && !want.Light.Same(state.Light);
         if (LiveOnly || eachLed) want.Light = null;
         var deviceState = state;
         // Only the stages edited here are written (0 is as saved); the others keep what the mouse has, even changed since the read.
@@ -1303,7 +1323,13 @@ class MousePage : DevicePage
             macroList.RememberPlaced(newOwners, wanted);
             Note = eachLed ? "Saved to the mouse, but for Each LED" : "Saved to the mouse";
             Load();
-        }, message => { saving = false; ShowFailed(message); });
+        }, message =>
+        {
+            saving = false;
+            // Its colours may not be on the mouse any more: picked again, they're sent.
+            if (want.Light != null && want.Light.Effect == MouseProtocol.EachLed && sent != null) sent.Light = null;
+            ShowFailed(message);
+        });
     }
 
     // A save or a restore failed: what's on screen isn't saved, so Save is on again.
@@ -2099,10 +2125,11 @@ class MousePage : DevicePage
         read.Rate = 0;
     }
 
-    // Each LED on a mouse that saves its other lights: a profile record has one colour, so it's never saved.
+    // Each LED on a mouse that saves its other lights: a profile record has one colour, so it's never saved, but on a G502 X PLUS on its
+    // cable (State.SavesEachLed).
     bool EachLedUnsaved(MouseLight light)
     {
-        return state != null && state.SavesRgbLight && light != null && light.Effect == MouseProtocol.EachLed;
+        return state != null && state.SavesRgbLight && !state.SavesEachLed && light != null && light.Effect == MouseProtocol.EachLed;
     }
 
     MouseLight KeptLight()
@@ -2157,6 +2184,7 @@ class MousePage : DevicePage
         bool afterSave = saving;
         int startedAt = afterSave ? savedSequence : sequence, buttonEditsAtStart = afterSave ? savedButtonEdits : buttonEdits;
         if (startedAt == sequence) debounce.Stop();
+        uploadAsked = false;
         ShowStatus("Reading the mouse…");
         MouseProtocol.State read = null;
         List<LogitechSoftware> software = null;
@@ -2273,7 +2301,9 @@ class MousePage : DevicePage
                 buttonRows.Recording = -1;
                 if (!lightSet || current.Light == null)
                 {
-                    current.Light = read.Light == null ? null : read.Light.Clone();
+                    // Each LED just saved keeps its single colour and period, for the preset or Undo comparing the text.
+                    if (read.Light == null || read.Light.Effect != MouseProtocol.EachLed || !read.Light.Same(current.Light))
+                        current.Light = read.Light == null ? null : read.Light.Clone();
                     current.LightPicked = false;
                 }
                 if (!lightSet) dirty = false;

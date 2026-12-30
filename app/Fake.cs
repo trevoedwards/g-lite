@@ -310,6 +310,9 @@ class FakeG510 : Hidpp
         { 0x07, new byte[] { 0x07, 0x03, 0x00 } },
     };
 
+    // A feature report whose next write fails.
+    public byte FailsOnce;
+
     // Input report 0x03 (hid-lg-g15): the G keys, M keys and MR as bits, and the Game mode switch, byte 3 bit 2.
     public bool GameMode;
 
@@ -322,6 +325,20 @@ class FakeG510 : Hidpp
         keyboard.Features.Clear();
         keyboard.Features[0x05] = new byte[] { 0x05, 0x80 };
         keyboard.Features[0x07] = new byte[] { 0x07, 0xFF, 0x00, 0xFF };
+        return keyboard;
+    }
+
+    // A G710+ just plugged in, with the feature reports g710-keys read on one (docs/research/g710.md): no M key lit, the G keys typing
+    // 1 to 6. The light is set in 08 and read in 07.
+    public static FakeG510 G710()
+    {
+        var keyboard = new FakeG510();
+        keyboard.Features.Clear();
+        keyboard.Features[0x05] = new byte[] { 0x05, 0x00, 0x19, 0x49, 0x51, 0xFF, 0xFF, 0xFF };
+        keyboard.Features[0x06] = new byte[] { 0x06, 0x00 };
+        keyboard.Features[0x07] = new byte[] { 0x07, 0x00, 0x20, 0x8F, 0x11 };
+        keyboard.Features[0x08] = new byte[] { 0x08, 0x04, 0x04, 0x00 };
+        keyboard.Features[0x09] = new byte[] { 0x09, 0x1E, 0x1F, 0x20, 0x21, 0x22, 0x23, 0, 0, 0, 0, 0, 0 };
         return keyboard;
     }
 
@@ -349,8 +366,17 @@ class FakeG510 : Hidpp
     {
         Latency.Pause();
         byte[] old;
-        if (!Features.TryGetValue(report[0], out old))
+        bool fails = report[0] == FailsOnce;
+        if (fails) FailsOnce = 0;
+        if (fails || !Features.TryGetValue(report[0], out old))
             throw new System.IO.IOException("Couldn't set feature report " + report[0].ToString("X2") + " (error 31)");
+        if (report[0] == 0x08)
+        {
+            var values = new[] { 0x2000, 0x118F, 0x07DF, 0x01DF, 0 };
+            int gaming = values[report[1]], other = values[report[2]];
+            Features[0x07] = new byte[] { 0x07, (byte)gaming, (byte)(gaming >> 8), (byte)other, (byte)(other >> 8) };
+            return;
+        }
         Features[report[0]] = report.Take(old.Length).ToArray();
     }
 }
@@ -1212,7 +1238,7 @@ class FakeMouse : Hidpp
 
     public FakeMouse() : this(false) { }
 
-    public FakeMouse(bool fresh) : base(false)
+    public FakeMouse(bool fresh, bool wired = false) : base(false, (byte)(wired ? 0xFF : 1))
     {
         var rom = Enumerable.Repeat((byte)0xFF, 255).ToArray();
         rom[0] = 1; rom[1] = 2; rom[2] = 2;
@@ -1284,7 +1310,7 @@ class FakeMouse : Hidpp
             : found.WirelessId == 0x4074 ? G305()
             : found.WirelessId == 0x4079 ? ProWireless()
             : found.WirelessId == 0x4093 ? Superlight()
-            : found.WirelessId == 0x4099 ? G502XPlus()
+            : found.IsG502XPlus ? G502XPlus(found.Index == 0xFF)
             : found.WirelessId == 0x409D ? G705()
             : found.WirelessId == 0x4085 ? G604()
             : found.WirelessId == 0x4087 ? G903Hero()
@@ -1417,11 +1443,17 @@ class FakeMouse : Hidpp
     // A G502 X PLUS, from its report (docs/reports/g502xplus-4099-20261205-1415.txt): profile format 5, G HUB's directory of five
     // profiles (1 and 2 on), profile 1 with its user's bindings and its light Off, 2 to 5 and the factory copies 0x0101 and 0x0102 with
     // the factory light (effects 0x0F and 0x10, flags 03), the timeouts set only in the factory profiles, a 0x8071 cluster with Off,
-    // Static, Breathe and Cycle, and a 0x8081 with LEDs 0 to 8.
-    public static FakeMouse G502XPlus()
+    // Static, Breathe and Cycle, and a 0x8081 with LEDs 0 to 8. Its slots for light effects as g502x-onboard-rgb found them: two used,
+    // four empty, then Logitech's four.
+    public static FakeMouse G502XPlus(bool wired = false)
     {
-        var mouse = new FakeMouse
+        var mouse = new FakeMouse(false, wired)
         {
+            StoredEffects = new[]
+            {
+                new StoredEffect(136, "First"), new StoredEffect(576, "Second"), new StoredEffect(), new StoredEffect(), new StoredEffect(),
+                new StoredEffect(), new StoredEffect(1, ""), new StoredEffect(1, ""), new StoredEffect(1, ""), new StoredEffect(1, "")
+            },
             Info = "01050105020B1000FF0A04", Wheel = true, ZoneCount = 0, Dpi = 1600, Stage = 2, Rgb = true, Strip = true, StripLeds = 9,
             RgbInfo = "FF000100010004", RgbEffects = new byte[] { 0x00, 0x01, 0x0A, 0x03 }, StartupState = 2
         };
@@ -1739,6 +1771,83 @@ class FakeMouse : Hidpp
 
     protected override void Write(byte featureIndex, int fn, byte[] parameters) { Send(featureIndex, fn, parameters); }
 
+    public class StoredEffect
+    {
+        public bool Used;
+        public int Frames = 0xFFFF;
+        public byte[] Name = Enumerable.Repeat((byte)0xFF, 32).ToArray(), Id = Enumerable.Repeat((byte)0xFF, 16).ToArray(), Commands;
+
+        public StoredEffect() { }
+
+        public StoredEffect(int frames, string name)
+        {
+            Used = true;
+            Frames = frames;
+            Name = Encoding.ASCII.GetBytes(name.PadRight(32, '\0'));
+            Id = Enumerable.Repeat((byte)0x55, 16).ToArray();
+        }
+    }
+
+    // The custom effects kept on the mouse, null on one without; with them it lists its firmware entities (0x0003), the two of its
+    // firmware first, and takes uploads (0x00D0).
+    public StoredEffect[] StoredEffects;
+    // The packet its upload stops at with an error, or without an answer, or -1. What a cut upload leaves in the slot isn't known: here
+    // its old name and frames.
+    public int FailsAtPacket = -1, SilentAtPacket = -1;
+    // What was opened besides a slot of the user's: firmware, or Logitech's effects.
+    public bool WroteElsewhere;
+    int uploadSlot = -1, uploadPacket;
+    readonly List<byte> uploaded = new List<byte>();
+
+    byte[] StoredEffectPage(int slot, int page)
+    {
+        if (StoredEffects == null || slot >= StoredEffects.Length) throw new HidppError(2, "HID++ error 0x02");
+        var effect = StoredEffects[slot];
+        bool empty = effect.Frames == 0xFFFF;
+        var data = page == 0 ? new[] { (byte)(effect.Used ? 1 : 0), (byte)(effect.Frames >> 8), (byte)effect.Frames }
+            : page == 1 ? empty ? Enumerable.Repeat((byte)0xFF, 7).ToArray() : new byte[] { 0, 0, (byte)(effect.Frames >> 8), (byte)effect.Frames, 0, 32, 100 }
+            : page < 4 ? effect.Id.Skip(11 * (page - 2)).Take(11).ToArray() : effect.Name.Skip(11 * (page - 4)).Take(11).ToArray();
+        return new byte[] { 0xFF, 0x01, 0x01, 0x00, 0x00 }.Concat(data).Concat(new byte[11 - data.Length]).ToArray();
+    }
+
+    // 0x00D0 as g502x-onboard-rgb saw it: opening answers 3, then an event; a packet out of turn is refused; the slot is marked unused
+    // until its last packet.
+    byte[] Upload(int fn, byte[] parameters)
+    {
+        if (fn == 4)
+        {
+            if (parameters[0] < 2 || parameters[0] > 7 || parameters[1] != 1 || Encoding.ASCII.GetString(parameters, 2, 9) != "RGB_V0000")
+            {
+                WroteElsewhere = true;
+                throw new HidppError(2, "HID++ error 0x02");
+            }
+            uploadSlot = parameters[0] - 2;
+            uploadPacket = 0;
+            uploaded.Clear();
+            StoredEffects[uploadSlot].Used = false;
+            return new byte[] { 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+        }
+        uploadPacket++;
+        if (uploadPacket == SilentAtPacket) throw new TimeoutException("The device didn't answer. Is it on?");
+        if (uploadSlot < 0 || fn != uploadPacket % 4 || uploadPacket == FailsAtPacket) { uploadSlot = -1; throw new HidppError(5, "HID++ error 0x05"); }
+        uploaded.AddRange(parameters);
+        bool last = uploadPacket == 18;
+        if (last)
+        {
+            if (parameters[0] != 3 || uploaded[0] != 1 || uploaded[7] != 1) throw new HidppError(5, "HID++ error 0x05");
+            var body = uploaded.Skip(16).Take(256).ToArray();
+            StoredEffects[uploadSlot] = new StoredEffect
+            {
+                Used = true, Frames = body[48] << 8 | body[49], Name = body.Take(32).ToArray(), Id = body.Skip(32).Take(16).ToArray(),
+                Commands = body.Skip(59).ToArray()
+            };
+            uploadSlot = -1;
+        }
+        return new byte[] { 0, 0, 0, (byte)uploadPacket, (byte)(last ? 2 : 1), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    }
+
+    protected override byte[] NextEvent(byte featureIndex) { return new byte[] { 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }; }
+
     protected override byte[] Send(byte featureIndex, int fn, byte[] parameters)
     {
         Latency.Pause();
@@ -1748,7 +1857,7 @@ class FakeMouse : Hidpp
         {
             case 0:
                 int id = readUInt16(0);
-                reply[0] = (byte)(id == 0x2201 ? 1 : id == 0x8060 ? 2 : id == 0x8070 ? 3 : id == 0x8100 ? 4
+                reply[0] = (byte)(id == 0x0003 && StoredEffects != null ? 16 : id == 0x00D0 && StoredEffects != null ? 17 : id == 0x2201 ? 1 : id == 0x8060 ? 2 : id == 0x8070 ? 3 : id == 0x8100 ? 4
                     : id == 0x2121 && Wheel ? 5 : id == 0x1D4B ? 9 : id == 0x1300 && Leds != null ? 10 : id == 0x2230 && AngleSnapping != null ? 14 : id == 0x8071 && Rgb ? 11
                     : id == 0x8081 && Strip ? 12 : 0);
                 if (Wide) reply[0] = (byte)(id == 0x2202 ? 6 : id == 0x8061 ? 7 : id == 0x8100 ? 4 : id == 0x8071 && Rgb ? 11
@@ -1814,8 +1923,14 @@ class FakeMouse : Hidpp
                 if (fn == 1) reply[0] = (byte)Rate;
                 if (fn == 2) throw new HidppError(5, "HID++ error 0x05");
                 break;
+            case 17: return Upload(fn, parameters);
+            case 16:
+                if (fn == 0) reply[0] = (byte)(2 + StoredEffects.Length);
+                if (fn == 1) reply[0] = (byte)(parameters[0] == 0 ? 1 : parameters[0] == 1 ? 0 : 8);
+                break;
             case 11:
-                if (fn == 0 && parameters[0] == 0xFF) FakeHidpp.Hex(RgbInfo).CopyTo(reply, 0);
+                if (fn == 0 && parameters[0] == 0xFF && parameters[2] == 1) StoredEffectPage(parameters[3], parameters[4]).CopyTo(reply, 0);
+                else if (fn == 0 && parameters[0] == 0xFF) FakeHidpp.Hex(RgbInfo).CopyTo(reply, 0);
                 else if (fn == 0)
                 {
                     if (parameters[0] >= ClusterCount || (parameters[1] != 0xFF && parameters[1] >= RgbEffects.Length))
@@ -2278,7 +2393,28 @@ class FakeA30 : A30Dongle
 
     public override void Dispose() { }
 
-    protected override void WriteFrame(byte[] frame) { Latency.Pause(); LastFrame = frame; }
+    protected override void WriteFrame(byte[] frame)
+    {
+        Latency.Pause();
+        LastFrame = frame;
+        Asked.Add(frame);
+        if (Answer == null) return;
+        // The demo's headset answers for Turn off after only.
+        if (frame[16] == 0 && frame[17] == SleepLookupId) Answer(new byte[] { 0, SleepLookupId, 0x0C });
+        else if (frame[16] == 0x0C)
+        {
+            if (frame[17] >> 4 == 1) sleepMinutes = frame[18];
+            Answer(new byte[] { 0x0C, frame[17], sleepMinutes, sleepMinutes });
+        }
+    }
+
+    public Action<byte[]> Answer;
+    byte sleepMinutes = 30;
+
+    // What comes after each question, for the tests.
+    public readonly List<byte[]> Asked = new List<byte[]>();
+    public readonly Queue<byte[]> Heard = new Queue<byte[]>();
+    protected override byte[] ReadFrame(DateTime deadline) { return Heard.Count == 0 ? null : Heard.Dequeue(); }
 
     // The demo's headset has been heard before.
     public static Hidpp For(FoundDevice found)
@@ -2550,6 +2686,99 @@ class FakeG522 : FakeProX2
             case 0x00010: case 0x01040: return base.HeadsetAnswer(featureIndex, fn, parameters);
         }
         throw new HidppError(2, "no such function");
+    }
+}
+
+// The G735's dongle and headset (docs/research/g735.md): the battery at 2 (TaskbarVitals), 0x0635, 0x0634 and 0x0600 at 0E, 0F and 10
+// (logitech-g735-openrgb, battery-hub's scan). The rest of the list, and the sidetone and auto sleep, are the G522's: not known for a
+// G735. Colours show only in host mode, under software control, with the streaming effect on; turning off forgets all three.
+class FakeG735 : G735Dongle
+{
+    public int Battery = 41, Sidetone = 4;
+    public byte[] SleepTimers = { 0x1E, 0x01, 0x10 };
+    public bool Charging;
+    // An A30's sidetone, with two microphones.
+    public bool TwoMicrophones;
+    // A feature whose fn 1 is refused.
+    public int Refusing = -1;
+    public bool HostMode, Controlled, Streaming;
+    // By zone, null while the headset runs its own lighting.
+    public int[] Shown;
+    int[] sent;
+    bool off;
+    // Off, its dongle refuses calls rather than leave them unanswered.
+    public bool RefusesWhenOff;
+    readonly Queue<byte[]> replies = new Queue<byte[]>();
+    static readonly int[] Features =
+    {
+        0x0000, 0x0001, 0x0104, 0x0100, 0x010A, 0x0004, 0x0101, 0x0108, 0x0601, 0x0604, 0x0200, 0x0609, 0x0201, 0x060B, 0x0635, 0x0634, 0x0600
+    };
+
+    public bool Off
+    {
+        get { return off; }
+        set { off = value; if (off) { HostMode = Controlled = Streaming = false; Shown = null; } }
+    }
+
+    public override void Dispose() { }
+
+    protected override void WriteFrame(byte[] frame)
+    {
+        Latency.Pause();
+        if (off && !RefusesWhenOff || frame.Length != FrameLength || !frame.Take(16).SequenceEqual(Frame(0, 0, new byte[0]).Take(16))) return;
+        byte featureIndex = frame[16], tag = frame[17];
+        try { Reply(new[] { featureIndex, tag }.Concat(Answer(featureIndex, tag >> 4, frame.Skip(18).Take(29).ToArray()))); }
+        catch (HidppError ex) { Reply(new byte[] { 0xFF, featureIndex, tag, (byte)ex.Code }); }
+    }
+
+    protected override byte[] ReadFrame(DateTime deadline) { return replies.Count == 0 ? null : replies.Dequeue(); }
+
+    void Reply(IEnumerable<byte> message)
+    {
+        var frame = new byte[FrameLength];
+        new byte[] { 0xF2, 0x00, 0x00, 0x0C, 0x1E, 0x82, 0x40, 0x00, 0x00, 0xF2, 0x00, 0x13 }.CopyTo(frame, 0);
+        message.ToArray().CopyTo(frame, 16);
+        replies.Enqueue(frame);
+    }
+
+    byte[] Answer(byte featureIndex, int fn, byte[] parameters)
+    {
+        var none = new byte[0];
+        if (off) throw new HidppError(0x04, "off");
+        int feature = featureIndex < Features.Length ? Features[featureIndex] : -1;
+        if (feature == Refusing && fn == 1) throw new HidppError(0x0B, "out of range");
+        switch (feature << 4 | fn)
+        {
+            case 0x00000: return FakeCenturion.Lookup(Features, parameters, (byte)((parameters[0] << 8 | parameters[1]) == 0x0108 ? 4 : 2));
+            case 0x00010: return new[] { (byte)Features.Length };
+            case 0x00011:
+                if (parameters[0] >= Features.Length) throw new HidppError(0x0B, "out of range");
+                return new byte[] { 1, (byte)(Features[parameters[0]] >> 8), (byte)Features[parameters[0]], 0, 2 };
+            case 0x01040: return new byte[] { (byte)Battery, 0x1E, (byte)(Charging ? 1 : 0) };
+            case 0x01080: return (byte[])SleepTimers.Clone();
+            case 0x01081: SleepTimers = parameters.Take(3).ToArray(); return none;
+            case 0x06040: return TwoMicrophones ? new byte[] { 2, 0, 30, 1, 3 } : new byte[] { 0x01, 0x01, 0x39, (byte)Sidetone };
+            case 0x06041:
+                if (parameters[0] != 0x01 || parameters[1] != 0xFF || parameters[2] > 9) throw new HidppError(0x0B, "out of range");
+                Sidetone = parameters[2];
+                return none;
+            case 0x06042: return new byte[] { 0, 0, 10 };
+            case 0x06341:
+                HostMode = parameters[0] == 0x02;
+                if (!HostMode) { Streaming = false; Shown = null; }
+                return none;
+            case 0x06342: return new byte[] { (byte)(HostMode ? 2 : 1) };
+            case 0x06005: Controlled = parameters[1] != 0; return none;
+            case 0x06001:
+                if (!Controlled) throw new HidppError(5, "not allowed");
+                Streaming = parameters[0] == 0xFF && parameters[1] == 0x05 && parameters[12] == 0x01;
+                return none;
+            case 0x06351:
+                sent = new[] { 0, 1 }.Select(zone => parameters[4 * zone + 1] << 16 | parameters[4 * zone + 2] << 8 | parameters[4 * zone + 3]).ToArray();
+                return none;
+            case 0x06357: if (HostMode && Streaming) Shown = sent; return none;
+        }
+        throw new HidppError(feature < 0 ? 5 : 2, "unknown");
     }
 }
 
@@ -3056,6 +3285,8 @@ static class DemoDevices
                 Link = "USB", Index = 0xFF, PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_c22d&mi_01&col02" },
             new FoundDevice { Key = "demo|g19", Name = "G19 Gaming Keyboard", Kind = "keyboard",
                 Link = "USB", Index = 0xFF, PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_c229&mi_01&col02" },
+            new FoundDevice { Key = "demo|g710", Name = "G710 Gaming Keyboard", Kind = "keyboard",
+                Link = "USB", Index = 0xFF, PlainHid = true, HasVendorCollection = true, Path = @"\\?\hid#vid_046d&pid_c24d&mi_01&col03" },
             new FoundDevice { Key = "demo|mouse", Name = "G Pro Wireless Gaming Mouse", Kind = "mouse",
                 Link = "LIGHTSPEED", Index = 1, WirelessId = 0x4079, Battery = 54, BatteryFromVoltage = true, Millivolts = 3824,
                 Firmware = "MPM 15.02, build 0017",
@@ -3197,6 +3428,10 @@ static class DemoDevices
             new FoundDevice { Key = "demo|g522", Name = "G522 LIGHTSPEED", Kind = "headset", Link = "LIGHTSPEED", Index = 0xFF,
                 Models = "USB 0B18", PlainHid = true, HasVendorCollection = true, Battery = 47,
                 Path = @"\\?\hid#vid_046d&pid_0b18&mi_03&col03" },
+            // As the scan would find it (docs/research/g735.md).
+            new FoundDevice { Key = "demo|g735", Name = "G735 Gaming Headset", Kind = "headset", Link = "LIGHTSPEED", Index = 0xFF,
+                Models = "USB 0AD8", PlainHid = true, HasVendorCollection = true, Battery = 41,
+                Path = @"\\?\hid#vid_046d&pid_0ad8&mi_00&col04" },
         };
         return Few ? all.Where(device => FewKeys.Contains(device.Key)).ToList() : all;
     }

@@ -31,11 +31,13 @@ A page's work runs later, on its queue, and its result comes later still. In bet
 - [ ] **Pass a `failed` callback** to `RunOnDevice` when buttons were turned off or a flag set: it puts them back (`ShowFailed`). Flags like `busy` or `saving` are cleared on every way out. (`41a832d`, `917bd08`)
 - [ ] **The next change after a failed call is sent.** `sent` says what the device holds, so forget it when that's no longer known. A loop or animation starts again too. (`dbdf447`, `ac4f248`)
 - [ ] **Catch what can be thrown**: `HidppError` (the device refused), `TimeoutException` (asleep or away), `RefusedException` (G-Lite refused), `IOException` (unplugged). Catching only the first is the usual mistake.
+- [ ] **A timeout or an unplug isn't turned into a `RefusedException`**: that keeps the connection, with the device in an unknown state (Each LED's upload).
 - [ ] **One refused read loses only its own row**, not the whole screen or section. (`e6dcc59`, `f9abf48`, `f6af813`) In a report too: one that fails costs its own line, and shows its error code.
 - [ ] **Several settings in one send**: each one taken is noted as sent, so a refusal in the middle neither hides those before it nor drops those after (`SettingsWrite`). (`744cf57`)
 - [ ] **A quick replug can go unseen by the scan**, so the page stays but its listener has ended. A listener has an `Ended` flag and is started again in `SetFound`; a page that must send again has `ReopensWhenFound`. (`dbdf447`, `8a4cd75`, `a3d6679`)
 - [ ] **In the tray a page has no window handle**, and `RunOnDevice` callbacks are dropped. What G-Lite keeps for a device is sent through `SendsAgain`, not by a `Load` in the constructor. (`dbdf447`)
 - [ ] **Control taken is given back** on every way out: failure, screen hidden or closed, quit, Windows shutdown. At quit use `RunIfOpen`, so a sleeping device doesn't hold it up. (`de49d05`, `14d538d`, `dbfe9b8`)
+- [ ] **"Never changed" and "not known, a write failed" are two values**: with one for both, what G-Lite took isn't given back after a failed write (the G710+'s G keys).
 - [ ] **No reload loop**: a load that opens the connection must not queue another one through `Opened`. (`f6af813`)
 - [ ] **Polling and events**: doesn't keep a wireless device awake, isn't logged each time (`CallUnlogged`), and stops when the screen is hidden. (`1d8389b`, `a3d6679`)
 
@@ -44,7 +46,7 @@ A page's work runs later, on its queue, and its result comes later still. In bet
 - [ ] **A new setting goes everywhere**: `Clone`, the comparison, the preset text (or a comment saying it's not in presets), `Matches`, `ApplyPreset`, `Revert` and `Unsaved`, with a preset picked and without. Revert with a preset picked is easy to forget. (`e0f62e6`)
 - [ ] **Old presets and settings still load**, and still match what they set. (`7a2d7cb`, `a884278`)
 - [ ] **A preset can come from another mouse, link or firmware**: leave out what this one doesn't offer (rate, stages, DPI shift). (`d23e04d`, `86e2841`)
-- [ ] **Compare as the device reads it back** (rounded, dimmed), or the preset is sent at each start and always looks changed. (`a884278`, `ae3d140`)
+- [ ] **Compare as the device reads it back** (rounded, dimmed), or the preset is sent at each start and always looks changed. A looser `Same` needs the preset text's comparison (`Matches`) looser too. (`a884278`, `ae3d140`)
 - [ ] **The status line is true** for this device: live only, saved only (`SaveOnly`), and "Saved" isn't replaced at once by "Matches". (`55b442a`, `a3d6679`)
 
 ## 5. Protocol facts and device families
@@ -53,6 +55,7 @@ A page's work runs later, on its queue, and its result comes later still. In bet
 - [ ] **What one model does, its family may not**: limit a save, a feature or a claim ("works", "saved") to the models it's known on, and mark the rest untested. A guess never shows in the UI as a fact. (`91d5a2f`, `2567edc`, `e6a8f96`)
 - [ ] **A shared change is checked for every device that uses the code**: formats 1 to 8 and 10, the G9x family, the G300, G600 and G602, receiver, cable and Bluetooth, one zone and several.
 - [ ] **A damaged or odd answer is refused**, not decoded: CRC, lengths, indexes, a count of 0, and a value outside the known ones (left as read).
+- [ ] **A feature's index proven once isn't proven for good**: what settings.txt remembers doesn't allow a write next to a dangerous feature until this connection's lookup showed it. "Elsewhere" and "no such feature" both take it back, with what else was inferred from the same feature list. (`862bdd3`)
 - [ ] **Several HID collections can share a usage page**: pick by usage too, not the first one. (`2d90e6c`)
 - [ ] **Recognising a device** works on the real one: the demo and traces set `Models` by hand. While asleep it may have only its wireless id. (`de49d05`, `6e9657b`)
 

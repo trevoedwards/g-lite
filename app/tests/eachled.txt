@@ -1,0 +1,950 @@
+on its cable
+open
+  2201 fn1
+  2201 fn2
+  8060 fn0
+  8060 fn1
+  8070 fn0
+  8071 fn0
+  8071 fn0  00 01
+  8071 fn0  00 02
+  8071 fn0  00 03
+  8071 fn0  00 04
+  8071 fn0  01
+  8081 fn0
+  8081 fn0  00 01
+  8081 fn0  00 02
+  2121 fn0
+  2121 fn1
+  8100 fn2
+  8100 fn0
+  8100 fn4
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fn5
+  8100 fn5  00 00 00 10
+  8100 fn5  01 01 00 10
+  8100 fn5  01 01 00 D0
+  8100 fn5  01 01 00 E0
+  8100 fn5  01 01 00 EF
+  8100 fnB
+  0003 fn1  02
+  0003 fn1  03
+  0003 fn1  04
+  0003 fn1  05
+  0003 fn1  06
+  0003 fn1  07
+  8071 fn0  FF FF
+  8071 fn3  00 00 01
+  8071 fn5  01
+  = status "Matches the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 (marked 800) Report rate=1k Invert scrolling=off Effect=Off Brightness=100 (off) Speed=0 (off) Onboard profile=P1 [Revert (off)] [Save to P1 (off)] Startup effect=off Dim lights after=Mouse's default Lights off after=Mouse's default
+pick Effect Each LED
+  8071 fn5  01 03 05
+  8071 fn1  00 01 FF FF FF 02 00 00 00 00 00 00 01
+  8081 fn1  01 FF FF FF 02 FF FF FF 03 FF FF FF 04 FF FF FF
+  8081 fn1  05 FF FF FF 06 FF FF FF 07 FF FF FF 08 FF FF FF
+  8081 fn7
+  = status "Applied to the mouse, not saved on it yet" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 (marked 800) Report rate=1k Invert scrolling=off Effect=Each LED LED=1 <Color FFFFFF> Brightness=100 Onboard profile=P1 [Revert] [Save to P1] Speed=0 (off) Startup effect=off Dim lights after=Mouse's default Lights off after=Mouse's default
+press Color FF2020
+  8071 fn5  01 03 05
+  8071 fn1  00 01 FF 20 20 02 00 00 00 00 00 00 01
+  8081 fn1  01 FF 20 20 02 FF FF FF 03 FF FF FF 04 FF FF FF
+  8081 fn1  05 FF FF FF 06 FF FF FF 07 FF FF FF 08 FF FF FF
+  8081 fn7
+  = status "Applied to the mouse, not saved on it yet" [Report] [Backups] [Onboard macros] G-Lite preset=– [New…] […] View=Settings DPI stage=1600 (marked 800) Report rate=1k Invert scrolling=off Effect=Each LED LED=1 <Color FF2020> Brightness=100 Onboard profile=P1 [Revert] [Save to P1] Speed=0 (off) Startup effect=off Dim lights after=Mouse's default Lights off after=Mouse's default
+menu More preset actions > Save as new preset…
+  menu: Save as new preset… | Rename… (off) | Delete (off)
+  = status "Applied to the mouse, not saved on it yet" [Report] [Backups] [Onboard macros] [Save] [Cancel] View=Settings DPI stage=1600 (marked 800) Report rate=1k Invert scrolling=off Effect=Each LED LED=1 <Color FF2020> Brightness=100 Onboard profile=P1 [Revert] [Save to P1] Speed=0 (off) Startup effect=off Dim lights after=Mouse's default Lights off after=Mouse's default
+type Strip
+  = status "Applied to the mouse, not saved on it yet" [Report] [Backups] [Onboard macros] [Save] [Cancel] View=Settings DPI stage=1600 (marked 800) Report rate=1k Invert scrolling=off Effect=Each LED LED=1 <Color FF2020> Brightness=100 Onboard profile=P1 [Revert] [Save to P1] Speed=0 (off) Startup effect=off Dim lights after=Mouse's default Lights off after=Mouse's default
+press Save
+  = status "Saved the preset Strip" [Report] [Backups] [Onboard macros] G-Lite preset=Strip [Update (off)] […] View=Settings DPI stage=1600 (marked 800) Report rate=1k Invert scrolling=off Effect=Each LED LED=1 <Color FF2020> Brightness=100 Onboard profile=P1 [Revert (off)] [Save to P1] Speed=0 (off) Startup effect=off Dim lights after=Mouse's default Lights off after=Mouse's default
+press Save to P1
+  = status "Uses the mouse's update feature: press Save again" [Report] [Backups] [Onboard macros] G-Lite preset=Strip [Update (off)] […] View=Settings DPI stage=1600 (marked 800) Report rate=1k Invert scrolling=off Effect=Each LED LED=1 <Color FF2020> Brightness=100 Onboard profile=P1 [Revert (off)] [Save to P1] Speed=0 (off) Startup effect=off Dim lights after=Mouse's default Lights off after=Mouse's default
+press Save to P1
+  8100 fn2
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8071 fn5  01
+  8100 fn5  00 02
+  8100 fn5  00 02 00 10
+  8100 fn5  00 02 00 20
+  8100 fn5  00 02 00 30
+  8100 fn5  00 02 00 40
+  8100 fn5  00 02 00 50
+  8100 fn5  00 02 00 60
+  8100 fn5  00 02 00 70
+  8100 fn5  00 02 00 80
+  8100 fn5  00 02 00 90
+  8100 fn5  00 02 00 A0
+  8100 fn5  00 02 00 B0
+  8100 fn5  00 02 00 C0
+  8100 fn5  00 02 00 D0
+  8100 fn5  00 02 00 E0
+  8100 fn5  00 02 00 EF
+  8100 fn5  00 03
+  8100 fn5  00 03 00 10
+  8100 fn5  00 03 00 20
+  8100 fn5  00 03 00 30
+  8100 fn5  00 03 00 40
+  8100 fn5  00 03 00 50
+  8100 fn5  00 03 00 60
+  8100 fn5  00 03 00 70
+  8100 fn5  00 03 00 80
+  8100 fn5  00 03 00 90
+  8100 fn5  00 03 00 A0
+  8100 fn5  00 03 00 B0
+  8100 fn5  00 03 00 C0
+  8100 fn5  00 03 00 D0
+  8100 fn5  00 03 00 E0
+  8100 fn5  00 03 00 EF
+  8100 fn5  00 04
+  8100 fn5  00 04 00 10
+  8100 fn5  00 04 00 20
+  8100 fn5  00 04 00 30
+  8100 fn5  00 04 00 40
+  8100 fn5  00 04 00 50
+  8100 fn5  00 04 00 60
+  8100 fn5  00 04 00 70
+  8100 fn5  00 04 00 80
+  8100 fn5  00 04 00 90
+  8100 fn5  00 04 00 A0
+  8100 fn5  00 04 00 B0
+  8100 fn5  00 04 00 C0
+  8100 fn5  00 04 00 D0
+  8100 fn5  00 04 00 E0
+  8100 fn5  00 04 00 EF
+  8100 fn5  00 05
+  8100 fn5  00 05 00 10
+  8100 fn5  00 05 00 20
+  8100 fn5  00 05 00 30
+  8100 fn5  00 05 00 40
+  8100 fn5  00 05 00 50
+  8100 fn5  00 05 00 60
+  8100 fn5  00 05 00 70
+  8100 fn5  00 05 00 80
+  8100 fn5  00 05 00 90
+  8100 fn5  00 05 00 A0
+  8100 fn5  00 05 00 B0
+  8100 fn5  00 05 00 C0
+  8100 fn5  00 05 00 D0
+  8100 fn5  00 05 00 E0
+  8100 fn5  00 05 00 EF
+  8071 fn0  FF 01 01
+  8071 fn0  FF 01 01 00 01
+  8071 fn0  FF 01 01 00 02
+  8071 fn0  FF 01 01 00 03
+  8071 fn0  FF 01 01 00 04
+  8071 fn0  FF 01 01 00 05
+  8071 fn0  FF 01 01 00 06
+  8071 fn0  FF 01 01 01
+  8071 fn0  FF 01 01 01 01
+  8071 fn0  FF 01 01 01 02
+  8071 fn0  FF 01 01 01 03
+  8071 fn0  FF 01 01 01 04
+  8071 fn0  FF 01 01 01 05
+  8071 fn0  FF 01 01 01 06
+  8071 fn0  FF 01 01 02
+  8071 fn0  FF 01 01 02 01
+  8071 fn0  FF 01 01 02 02
+  8071 fn0  FF 01 01 02 03
+  8071 fn0  FF 01 01 02 04
+  8071 fn0  FF 01 01 02 05
+  8071 fn0  FF 01 01 02 06
+  8071 fn0  FF 01 01 03
+  8071 fn0  FF 01 01 03 01
+  8071 fn0  FF 01 01 03 02
+  8071 fn0  FF 01 01 03 03
+  8071 fn0  FF 01 01 03 04
+  8071 fn0  FF 01 01 03 05
+  8071 fn0  FF 01 01 03 06
+  8071 fn0  FF 01 01 04
+  8071 fn0  FF 01 01 04 01
+  8071 fn0  FF 01 01 04 02
+  8071 fn0  FF 01 01 04 03
+  8071 fn0  FF 01 01 04 04
+  8071 fn0  FF 01 01 04 05
+  8071 fn0  FF 01 01 04 06
+  8071 fn0  FF 01 01 05
+  8071 fn0  FF 01 01 05 01
+  8071 fn0  FF 01 01 05 02
+  8071 fn0  FF 01 01 05 03
+  8071 fn0  FF 01 01 05 04
+  8071 fn0  FF 01 01 05 05
+  8071 fn0  FF 01 01 05 06
+  0003 fn1  04
+  00D0 fn4  04 01 52 47 42 5F 56 30 30 30 30
+  00D0 fn1  01 00 00 00 00 00 00 01
+  00D0 fn2  47 2D 4C 69 74 65 00 FF 20 20 FF FF FF FF FF FF
+  00D0 fn3  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  00D0 fn0  55 3F 50 5F 47 2D 4C 69 74 65 20 4C 45 44 73
+  00D0 fn1  00 01 00 00 00 00 00 01 00 20 64 1B 01 FF 20 20
+  00D0 fn2  02 FF FF FF 03 FF FF FF 04 FF FF FF 1B 05 FF FF
+  00D0 fn3  FF 06 FF FF FF 07 FF FF FF 08 FF FF FF 7B
+  00D0 fn0  00 00 01 00 00 00 00 00 00 00 00 00 00 00 FF FF
+  00D0 fn1  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  00D0 fn2  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  00D0 fn3  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  00D0 fn0  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  00D0 fn1  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  00D0 fn2  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  00D0 fn3  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  00D0 fn0  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  00D0 fn1  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  00D0 fn2  03
+  8071 fn0  FF 01 01 02
+  8071 fn0  FF 01 01 02 01
+  8071 fn0  FF 01 01 02 02
+  8071 fn0  FF 01 01 02 03
+  8071 fn0  FF 01 01 02 04
+  8071 fn0  FF 01 01 02 05
+  8071 fn0  FF 01 01 02 06
+  8100 fn6  00 01 00 00 00 FF
+  8100 fn7  01 02 00 20 03 B0 04 40 06 60 09 B8 0B FF FF FF
+  8100 fn7  FF 00 FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  80 01 00 01 80 01 00 02 80 01 00 04 80 01 00 08
+  8100 fn7  90 07 00 00 80 01 00 10 90 01 00 00 90 02
+  8100 fn7  80 02 03 29 80 02 00 28 80 03 00 CD 90 10
+  8100 fn7  90 11 00 00 FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  80 01 00 01 80 01 00 02 80 01 00 04 80 01 00 08
+  8100 fn7  90 07 00 00 80 01 00 10 90 01 00 00 90 02
+  8100 fn7  80 02 03 29 80 02 00 28 80 03 00 CD 90 10
+  8100 fn7  90 11 00 00 FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  50 00 52 00 4F 00 46 00 49 00 4C 00 45 00 5F
+  8100 fn7  4E 00 41 00 4D 00 45 00 5F 00 44 00 45 00 46
+  8100 fn7  41 00 55 00 4C 00 54
+  8100 fn7  0C 02 00 00 00 01 00 20 64
+  8100 fn7  00 00 00 00 00 00 0C 02 00 00 00 01 00 20 32
+  8100 fn7  00 00 00 00 00 00 00 00 00 00 00 00 03 2B 2D
+  8100 fn8
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fn3  00 01
+  2201 fn1
+  2201 fn2
+  8060 fn0
+  8060 fn1
+  8070 fn0
+  8071 fn0
+  8071 fn0  00 01
+  8071 fn0  00 02
+  8071 fn0  00 03
+  8071 fn0  00 04
+  8071 fn0  01
+  8081 fn0
+  8081 fn0  00 01
+  8081 fn0  00 02
+  2121 fn0
+  2121 fn1
+  8100 fn2
+  8100 fn0
+  8100 fn4
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fn5
+  8100 fn5  00 00 00 10
+  8100 fn5  01 01 00 10
+  8100 fn5  01 01 00 D0
+  8100 fn5  01 01 00 E0
+  8100 fn5  01 01 00 EF
+  8100 fnB
+  8071 fn0  FF 01 01 02
+  8071 fn0  FF 01 01 02 01
+  8071 fn0  FF 01 01 02 02
+  8071 fn0  FF 01 01 02 03
+  8071 fn0  FF 01 01 02 04
+  8071 fn0  FF 01 01 02 05
+  8071 fn0  FF 01 01 02 06
+  0003 fn1  02
+  0003 fn1  03
+  0003 fn1  04
+  0003 fn1  05
+  0003 fn1  06
+  0003 fn1  07
+  8071 fn0  FF FF
+  8071 fn3  00 00 01
+  8071 fn5  01
+  = status "Saved to the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=Strip [Update (off)] […] View=Settings DPI stage=1600 (marked 800) Report rate=1k Invert scrolling=off Effect=Each LED LED=1 <Color FF2020> Brightness=100 Onboard profile=P1 [Revert (off)] [Save to P1 (off)] Speed=0 (off) Startup effect=off Dim lights after=Mouse's default Lights off after=Mouse's default
+a new page
+open
+  2201 fn1
+  2201 fn2
+  8060 fn0
+  8060 fn1
+  8070 fn0
+  8071 fn0
+  8071 fn0  00 01
+  8071 fn0  00 02
+  8071 fn0  00 03
+  8071 fn0  00 04
+  8071 fn0  01
+  8081 fn0
+  8081 fn0  00 01
+  8081 fn0  00 02
+  2121 fn0
+  2121 fn1
+  8100 fn2
+  8100 fn0
+  8100 fn4
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fn5
+  8100 fn5  00 00 00 10
+  8100 fn5  01 01 00 10
+  8100 fn5  01 01 00 D0
+  8100 fn5  01 01 00 E0
+  8100 fn5  01 01 00 EF
+  8100 fnB
+  8071 fn0  FF 01 01 02
+  8071 fn0  FF 01 01 02 01
+  8071 fn0  FF 01 01 02 02
+  8071 fn0  FF 01 01 02 03
+  8071 fn0  FF 01 01 02 04
+  8071 fn0  FF 01 01 02 05
+  8071 fn0  FF 01 01 02 06
+  0003 fn1  02
+  0003 fn1  03
+  0003 fn1  04
+  0003 fn1  05
+  0003 fn1  06
+  0003 fn1  07
+  8071 fn0  FF FF
+  8071 fn3  00 00 01
+  8071 fn5  01
+  = status "Matches the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=Strip [Update (off)] […] View=Settings DPI stage=1600 (marked 800) Report rate=1k Invert scrolling=off Effect=Each LED LED=1 <Color FF2020> Brightness=100 Onboard profile=P1 [Revert (off)] [Save to P1 (off)] Speed=0 (off) Startup effect=off Dim lights after=Mouse's default Lights off after=Mouse's default
+pick LED 2
+  = status "Matches the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=Strip [Update (off)] […] View=Settings DPI stage=1600 (marked 800) Report rate=1k Invert scrolling=off Effect=Each LED LED=2 <Color FFFFFF> Brightness=100 Onboard profile=P1 [Revert (off)] [Save to P1 (off)] Speed=0 (off) Startup effect=off Dim lights after=Mouse's default Lights off after=Mouse's default
+press Color 30D050
+  8071 fn5  01 03 05
+  8071 fn1  00 01 FF 20 20 02 00 00 00 00 00 00 01
+  8081 fn1  01 FF 20 20 02 30 D0 50 03 FF FF FF 04 FF FF FF
+  8081 fn1  05 FF FF FF 06 FF FF FF 07 FF FF FF 08 FF FF FF
+  8081 fn7
+  = status "Applied to the mouse, not saved on it yet" [Report] [Backups] [Onboard macros] G-Lite preset=Strip • [Update] […] View=Settings DPI stage=1600 (marked 800) Report rate=1k Invert scrolling=off Effect=Each LED LED=2 <Color 30D050> Brightness=100 Onboard profile=P1 [Revert] [Save to P1] Speed=0 (off) Startup effect=off Dim lights after=Mouse's default Lights off after=Mouse's default
+press Save to P1
+  = status "Uses the mouse's update feature: press Save again" [Report] [Backups] [Onboard macros] G-Lite preset=Strip • [Update] […] View=Settings DPI stage=1600 (marked 800) Report rate=1k Invert scrolling=off Effect=Each LED LED=2 <Color 30D050> Brightness=100 Onboard profile=P1 [Revert] [Save to P1] Speed=0 (off) Startup effect=off Dim lights after=Mouse's default Lights off after=Mouse's default
+press Save to P1
+  8100 fn2
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8071 fn5  01
+  8100 fn5  00 02
+  8100 fn5  00 02 00 10
+  8100 fn5  00 02 00 20
+  8100 fn5  00 02 00 30
+  8100 fn5  00 02 00 40
+  8100 fn5  00 02 00 50
+  8100 fn5  00 02 00 60
+  8100 fn5  00 02 00 70
+  8100 fn5  00 02 00 80
+  8100 fn5  00 02 00 90
+  8100 fn5  00 02 00 A0
+  8100 fn5  00 02 00 B0
+  8100 fn5  00 02 00 C0
+  8100 fn5  00 02 00 D0
+  8100 fn5  00 02 00 E0
+  8100 fn5  00 02 00 EF
+  8100 fn5  00 03
+  8100 fn5  00 03 00 10
+  8100 fn5  00 03 00 20
+  8100 fn5  00 03 00 30
+  8100 fn5  00 03 00 40
+  8100 fn5  00 03 00 50
+  8100 fn5  00 03 00 60
+  8100 fn5  00 03 00 70
+  8100 fn5  00 03 00 80
+  8100 fn5  00 03 00 90
+  8100 fn5  00 03 00 A0
+  8100 fn5  00 03 00 B0
+  8100 fn5  00 03 00 C0
+  8100 fn5  00 03 00 D0
+  8100 fn5  00 03 00 E0
+  8100 fn5  00 03 00 EF
+  8100 fn5  00 04
+  8100 fn5  00 04 00 10
+  8100 fn5  00 04 00 20
+  8100 fn5  00 04 00 30
+  8100 fn5  00 04 00 40
+  8100 fn5  00 04 00 50
+  8100 fn5  00 04 00 60
+  8100 fn5  00 04 00 70
+  8100 fn5  00 04 00 80
+  8100 fn5  00 04 00 90
+  8100 fn5  00 04 00 A0
+  8100 fn5  00 04 00 B0
+  8100 fn5  00 04 00 C0
+  8100 fn5  00 04 00 D0
+  8100 fn5  00 04 00 E0
+  8100 fn5  00 04 00 EF
+  8100 fn5  00 05
+  8100 fn5  00 05 00 10
+  8100 fn5  00 05 00 20
+  8100 fn5  00 05 00 30
+  8100 fn5  00 05 00 40
+  8100 fn5  00 05 00 50
+  8100 fn5  00 05 00 60
+  8100 fn5  00 05 00 70
+  8100 fn5  00 05 00 80
+  8100 fn5  00 05 00 90
+  8100 fn5  00 05 00 A0
+  8100 fn5  00 05 00 B0
+  8100 fn5  00 05 00 C0
+  8100 fn5  00 05 00 D0
+  8100 fn5  00 05 00 E0
+  8100 fn5  00 05 00 EF
+  8071 fn0  FF 01 01
+  8071 fn0  FF 01 01 00 01
+  8071 fn0  FF 01 01 00 02
+  8071 fn0  FF 01 01 00 03
+  8071 fn0  FF 01 01 00 04
+  8071 fn0  FF 01 01 00 05
+  8071 fn0  FF 01 01 00 06
+  8071 fn0  FF 01 01 01
+  8071 fn0  FF 01 01 01 01
+  8071 fn0  FF 01 01 01 02
+  8071 fn0  FF 01 01 01 03
+  8071 fn0  FF 01 01 01 04
+  8071 fn0  FF 01 01 01 05
+  8071 fn0  FF 01 01 01 06
+  8071 fn0  FF 01 01 02
+  8071 fn0  FF 01 01 02 01
+  8071 fn0  FF 01 01 02 02
+  8071 fn0  FF 01 01 02 03
+  8071 fn0  FF 01 01 02 04
+  8071 fn0  FF 01 01 02 05
+  8071 fn0  FF 01 01 02 06
+  8071 fn0  FF 01 01 03
+  8071 fn0  FF 01 01 03 01
+  8071 fn0  FF 01 01 03 02
+  8071 fn0  FF 01 01 03 03
+  8071 fn0  FF 01 01 03 04
+  8071 fn0  FF 01 01 03 05
+  8071 fn0  FF 01 01 03 06
+  8071 fn0  FF 01 01 04
+  8071 fn0  FF 01 01 04 01
+  8071 fn0  FF 01 01 04 02
+  8071 fn0  FF 01 01 04 03
+  8071 fn0  FF 01 01 04 04
+  8071 fn0  FF 01 01 04 05
+  8071 fn0  FF 01 01 04 06
+  8071 fn0  FF 01 01 05
+  8071 fn0  FF 01 01 05 01
+  8071 fn0  FF 01 01 05 02
+  8071 fn0  FF 01 01 05 03
+  8071 fn0  FF 01 01 05 04
+  8071 fn0  FF 01 01 05 05
+  8071 fn0  FF 01 01 05 06
+  0003 fn1  05
+  00D0 fn4  05 01 52 47 42 5F 56 30 30 30 30
+  00D0 fn1  01 00 00 00 00 00 00 01
+  00D0 fn2  47 2D 4C 69 74 65 00 FF 20 20 30 D0 50 FF FF FF
+  00D0 fn3  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  00D0 fn0  46 11 17 83 47 2D 4C 69 74 65 20 4C 45 44 73
+  00D0 fn1  00 01 00 00 00 00 00 01 00 20 64 1B 01 FF 20 20
+  8071 fn5  01 03 05
+  8071 fn1  00 01 FF 20 20 02 00 00 00 00 00 00 01
+  8081 fn1  01 FF 20 20 02 30 D0 50 03 FF FF FF 04 FF FF FF
+  8081 fn1  05 FF FF FF 06 FF FF FF 07 FF FF FF 08 FF FF FF
+  8081 fn7
+  = status "Not saved: the mouse stopped the upload" [Report] [Backups] [Onboard macros] G-Lite preset=Strip • [Update] […] View=Settings DPI stage=1600 (marked 800) Report rate=1k Invert scrolling=off Effect=Each LED LED=2 <Color 30D050> Brightness=100 Onboard profile=P1 [Revert] [Save to P1] Speed=0 (off) Startup effect=off Dim lights after=Mouse's default Lights off after=Mouse's default
+press Save to P1
+  8100 fn2
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8071 fn5  01
+  8100 fn5  00 02
+  8100 fn5  00 02 00 10
+  8100 fn5  00 02 00 20
+  8100 fn5  00 02 00 30
+  8100 fn5  00 02 00 40
+  8100 fn5  00 02 00 50
+  8100 fn5  00 02 00 60
+  8100 fn5  00 02 00 70
+  8100 fn5  00 02 00 80
+  8100 fn5  00 02 00 90
+  8100 fn5  00 02 00 A0
+  8100 fn5  00 02 00 B0
+  8100 fn5  00 02 00 C0
+  8100 fn5  00 02 00 D0
+  8100 fn5  00 02 00 E0
+  8100 fn5  00 02 00 EF
+  8100 fn5  00 03
+  8100 fn5  00 03 00 10
+  8100 fn5  00 03 00 20
+  8100 fn5  00 03 00 30
+  8100 fn5  00 03 00 40
+  8100 fn5  00 03 00 50
+  8100 fn5  00 03 00 60
+  8100 fn5  00 03 00 70
+  8100 fn5  00 03 00 80
+  8100 fn5  00 03 00 90
+  8100 fn5  00 03 00 A0
+  8100 fn5  00 03 00 B0
+  8100 fn5  00 03 00 C0
+  8100 fn5  00 03 00 D0
+  8100 fn5  00 03 00 E0
+  8100 fn5  00 03 00 EF
+  8100 fn5  00 04
+  8100 fn5  00 04 00 10
+  8100 fn5  00 04 00 20
+  8100 fn5  00 04 00 30
+  8100 fn5  00 04 00 40
+  8100 fn5  00 04 00 50
+  8100 fn5  00 04 00 60
+  8100 fn5  00 04 00 70
+  8100 fn5  00 04 00 80
+  8100 fn5  00 04 00 90
+  8100 fn5  00 04 00 A0
+  8100 fn5  00 04 00 B0
+  8100 fn5  00 04 00 C0
+  8100 fn5  00 04 00 D0
+  8100 fn5  00 04 00 E0
+  8100 fn5  00 04 00 EF
+  8100 fn5  00 05
+  8100 fn5  00 05 00 10
+  8100 fn5  00 05 00 20
+  8100 fn5  00 05 00 30
+  8100 fn5  00 05 00 40
+  8100 fn5  00 05 00 50
+  8100 fn5  00 05 00 60
+  8100 fn5  00 05 00 70
+  8100 fn5  00 05 00 80
+  8100 fn5  00 05 00 90
+  8100 fn5  00 05 00 A0
+  8100 fn5  00 05 00 B0
+  8100 fn5  00 05 00 C0
+  8100 fn5  00 05 00 D0
+  8100 fn5  00 05 00 E0
+  8100 fn5  00 05 00 EF
+  8071 fn0  FF 01 01
+  8071 fn0  FF 01 01 00 01
+  8071 fn0  FF 01 01 00 02
+  8071 fn0  FF 01 01 00 03
+  8071 fn0  FF 01 01 00 04
+  8071 fn0  FF 01 01 00 05
+  8071 fn0  FF 01 01 00 06
+  8071 fn0  FF 01 01 01
+  8071 fn0  FF 01 01 01 01
+  8071 fn0  FF 01 01 01 02
+  8071 fn0  FF 01 01 01 03
+  8071 fn0  FF 01 01 01 04
+  8071 fn0  FF 01 01 01 05
+  8071 fn0  FF 01 01 01 06
+  8071 fn0  FF 01 01 02
+  8071 fn0  FF 01 01 02 01
+  8071 fn0  FF 01 01 02 02
+  8071 fn0  FF 01 01 02 03
+  8071 fn0  FF 01 01 02 04
+  8071 fn0  FF 01 01 02 05
+  8071 fn0  FF 01 01 02 06
+  8071 fn0  FF 01 01 03
+  8071 fn0  FF 01 01 03 01
+  8071 fn0  FF 01 01 03 02
+  8071 fn0  FF 01 01 03 03
+  8071 fn0  FF 01 01 03 04
+  8071 fn0  FF 01 01 03 05
+  8071 fn0  FF 01 01 03 06
+  8071 fn0  FF 01 01 04
+  8071 fn0  FF 01 01 04 01
+  8071 fn0  FF 01 01 04 02
+  8071 fn0  FF 01 01 04 03
+  8071 fn0  FF 01 01 04 04
+  8071 fn0  FF 01 01 04 05
+  8071 fn0  FF 01 01 04 06
+  8071 fn0  FF 01 01 05
+  8071 fn0  FF 01 01 05 01
+  8071 fn0  FF 01 01 05 02
+  8071 fn0  FF 01 01 05 03
+  8071 fn0  FF 01 01 05 04
+  8071 fn0  FF 01 01 05 05
+  8071 fn0  FF 01 01 05 06
+  0003 fn1  05
+  00D0 fn4  05 01 52 47 42 5F 56 30 30 30 30
+  00D0 fn1  01 00 00 00 00 00 00 01
+  00D0 fn2  47 2D 4C 69 74 65 00 FF 20 20 30 D0 50 FF FF FF
+  00D0 fn3  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  00D0 fn0  46 11 17 83 47 2D 4C 69 74 65 20 4C 45 44 73
+  00D0 fn1  00 01 00 00 00 00 00 01 00 20 64 1B 01 FF 20 20
+  00D0 fn2  02 30 D0 50 03 FF FF FF 04 FF FF FF 1B 05 FF FF
+  00D0 fn3  FF 06 FF FF FF 07 FF FF FF 08 FF FF FF 7B
+  00D0 fn0  00 00 01 00 00 00 00 00 00 00 00 00 00 00 FF FF
+  00D0 fn1  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  00D0 fn2  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  00D0 fn3  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  00D0 fn0  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  00D0 fn1  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  00D0 fn2  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  00D0 fn3  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  00D0 fn0  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  00D0 fn1  FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  00D0 fn2  03
+  8071 fn0  FF 01 01 03
+  8071 fn0  FF 01 01 03 01
+  8071 fn0  FF 01 01 03 02
+  8071 fn0  FF 01 01 03 03
+  8071 fn0  FF 01 01 03 04
+  8071 fn0  FF 01 01 03 05
+  8071 fn0  FF 01 01 03 06
+  8100 fn6  00 01 00 00 00 FF
+  8100 fn7  01 02 00 20 03 B0 04 40 06 60 09 B8 0B FF FF FF
+  8100 fn7  FF 00 FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  80 01 00 01 80 01 00 02 80 01 00 04 80 01 00 08
+  8100 fn7  90 07 00 00 80 01 00 10 90 01 00 00 90 02
+  8100 fn7  80 02 03 29 80 02 00 28 80 03 00 CD 90 10
+  8100 fn7  90 11 00 00 FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  80 01 00 01 80 01 00 02 80 01 00 04 80 01 00 08
+  8100 fn7  90 07 00 00 80 01 00 10 90 01 00 00 90 02
+  8100 fn7  80 02 03 29 80 02 00 28 80 03 00 CD 90 10
+  8100 fn7  90 11 00 00 FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  50 00 52 00 4F 00 46 00 49 00 4C 00 45 00 5F
+  8100 fn7  4E 00 41 00 4D 00 45 00 5F 00 44 00 45 00 46
+  8100 fn7  41 00 55 00 4C 00 54
+  8100 fn7  0C 03 00 00 00 01 00 20 64
+  8100 fn7  00 00 00 00 00 00 0C 03 00 00 00 01 00 20 32
+  8100 fn7  00 00 00 00 00 00 00 00 00 00 00 00 03 01 19
+  8100 fn8
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fn3  00 01
+  2201 fn1
+  2201 fn2
+  8060 fn0
+  8060 fn1
+  8070 fn0
+  8071 fn0
+  8071 fn0  00 01
+  8071 fn0  00 02
+  8071 fn0  00 03
+  8071 fn0  00 04
+  8071 fn0  01
+  8081 fn0
+  8081 fn0  00 01
+  8081 fn0  00 02
+  2121 fn0
+  2121 fn1
+  8100 fn2
+  8100 fn0
+  8100 fn4
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fn5
+  8100 fn5  00 00 00 10
+  8100 fn5  01 01 00 10
+  8100 fn5  01 01 00 D0
+  8100 fn5  01 01 00 E0
+  8100 fn5  01 01 00 EF
+  8100 fnB
+  8071 fn0  FF 01 01 03
+  8071 fn0  FF 01 01 03 01
+  8071 fn0  FF 01 01 03 02
+  8071 fn0  FF 01 01 03 03
+  8071 fn0  FF 01 01 03 04
+  8071 fn0  FF 01 01 03 05
+  8071 fn0  FF 01 01 03 06
+  0003 fn1  02
+  0003 fn1  03
+  0003 fn1  04
+  0003 fn1  05
+  0003 fn1  06
+  0003 fn1  07
+  8071 fn0  FF FF
+  8071 fn3  00 00 01
+  8071 fn5  01
+  = status "Saved to the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=Strip • [Update] […] View=Settings DPI stage=1600 (marked 800) Report rate=1k Invert scrolling=off Effect=Each LED LED=2 <Color 30D050> Brightness=100 Onboard profile=P1 [Revert] [Save to P1 (off)] Speed=0 (off) Startup effect=off Dim lights after=Mouse's default Lights off after=Mouse's default
+pick Effect Static
+  8071 fn5  01 03 05
+  8071 fn1  00 01 FF 20 20 02 00 00 00 00 00 00 01
+  = status "Applied to the mouse, not saved on it yet" [Report] [Backups] [Onboard macros] G-Lite preset=Strip • [Update] […] View=Settings DPI stage=1600 (marked 800) Report rate=1k Invert scrolling=off Effect=Static <Color FF2020> Brightness=100 Speed=0 (off) Onboard profile=P1 [Revert] [Save to P1] Startup effect=off Dim lights after=Mouse's default Lights off after=Mouse's default
+press Save to P1
+  8100 fn2
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fn6  00 01 00 00 00 FF
+  8100 fn7  01 02 00 20 03 B0 04 40 06 60 09 B8 0B FF FF FF
+  8100 fn7  FF 00 FF FF FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  80 01 00 01 80 01 00 02 80 01 00 04 80 01 00 08
+  8100 fn7  90 07 00 00 80 01 00 10 90 01 00 00 90 02
+  8100 fn7  80 02 03 29 80 02 00 28 80 03 00 CD 90 10
+  8100 fn7  90 11 00 00 FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  80 01 00 01 80 01 00 02 80 01 00 04 80 01 00 08
+  8100 fn7  90 07 00 00 80 01 00 10 90 01 00 00 90 02
+  8100 fn7  80 02 03 29 80 02 00 28 80 03 00 CD 90 10
+  8100 fn7  90 11 00 00 FF FF FF FF FF FF FF FF FF FF FF FF
+  8100 fn7  50 00 52 00 4F 00 46 00 49 00 4C 00 45 00 5F
+  8100 fn7  4E 00 41 00 4D 00 45 00 5F 00 44 00 45 00 46
+  8100 fn7  41 00 55 00 4C 00 54
+  8100 fn7  01 FF 20 20 02 00 00 00 00 00 00 01 FF 20 20 02
+  8100 fn7  00 00 00 00 00 00 01 7F 10 10 02
+  8100 fn7  00 01 7F 10 10 02 00 00 00 00 00 00 00 52 9B
+  8100 fn8
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fn3  00 01
+  2201 fn1
+  2201 fn2
+  8060 fn0
+  8060 fn1
+  8070 fn0
+  8071 fn0
+  8071 fn0  00 01
+  8071 fn0  00 02
+  8071 fn0  00 03
+  8071 fn0  00 04
+  8071 fn0  01
+  8081 fn0
+  8081 fn0  00 01
+  8081 fn0  00 02
+  2121 fn0
+  2121 fn1
+  8100 fn2
+  8100 fn0
+  8100 fn4
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fn5
+  8100 fn5  00 00 00 10
+  8100 fn5  01 01 00 10
+  8100 fn5  01 01 00 D0
+  8100 fn5  01 01 00 E0
+  8100 fn5  01 01 00 EF
+  8100 fnB
+  0003 fn1  02
+  0003 fn1  03
+  0003 fn1  04
+  0003 fn1  05
+  0003 fn1  06
+  0003 fn1  07
+  8071 fn0  FF FF
+  8071 fn3  00 00 01
+  8071 fn5  01
+  = status "Saved to the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=Strip • [Update] […] View=Settings DPI stage=1600 (marked 800) Report rate=1k Invert scrolling=off Effect=Static <Color FF2020> Brightness=100 Speed=0 (off) Onboard profile=P1 [Revert] [Save to P1 (off)] Startup effect=off Dim lights after=Mouse's default Lights off after=Mouse's default
+through its receiver
+open
+  2201 fn1
+  2201 fn2
+  8060 fn0
+  8060 fn1
+  8070 fn0
+  8071 fn0
+  8071 fn0  00 01
+  8071 fn0  00 02
+  8071 fn0  00 03
+  8071 fn0  00 04
+  8071 fn0  01
+  8081 fn0
+  8081 fn0  00 01
+  8081 fn0  00 02
+  2121 fn0
+  2121 fn1
+  8100 fn2
+  8100 fn0
+  8100 fn4
+  8100 fn5  00 01
+  8100 fn5  00 01 00 10
+  8100 fn5  00 01 00 20
+  8100 fn5  00 01 00 30
+  8100 fn5  00 01 00 40
+  8100 fn5  00 01 00 50
+  8100 fn5  00 01 00 60
+  8100 fn5  00 01 00 70
+  8100 fn5  00 01 00 80
+  8100 fn5  00 01 00 90
+  8100 fn5  00 01 00 A0
+  8100 fn5  00 01 00 B0
+  8100 fn5  00 01 00 C0
+  8100 fn5  00 01 00 D0
+  8100 fn5  00 01 00 E0
+  8100 fn5  00 01 00 EF
+  8100 fn5
+  8100 fn5  00 00 00 10
+  8100 fn5  01 01 00 10
+  8100 fn5  01 01 00 D0
+  8100 fn5  01 01 00 E0
+  8100 fn5  01 01 00 EF
+  8100 fnB
+  8071 fn0  FF FF
+  8071 fn3  00 00 01
+  8071 fn5  01
+  = status "Matches the mouse" [Report] [Backups] [Onboard macros] G-Lite preset=Strip • [Update] […] View=Settings DPI stage=1600 (marked 800) Report rate=1k Invert scrolling=off Effect=Off Brightness=100 (off) Speed=0 (off) Onboard profile=P1 [Revert] [Save to P1 (off)] Startup effect=off Dim lights after=Mouse's default Lights off after=Mouse's default
+pick Effect Each LED
+  8071 fn5  01 03 05
+  8071 fn1  00 01 FF FF FF 02 00 00 00 00 00 00 01
+  8081 fn1  01 FF FF FF 02 FF FF FF 03 FF FF FF 04 FF FF FF
+  8081 fn1  05 FF FF FF 06 FF FF FF 07 FF FF FF 08 FF FF FF
+  8081 fn7
+  = status "Applied. To save it, connect the cable" [Report] [Backups] [Onboard macros] G-Lite preset=Strip • [Update] […] View=Settings DPI stage=1600 (marked 800) Report rate=1k Invert scrolling=off Effect=Each LED LED=1 <Color FFFFFF> Brightness=100 Onboard profile=P1 [Revert] [Save to P1 (off)] Speed=0 (off) Startup effect=off Dim lights after=Mouse's default Lights off after=Mouse's default
+press Color FF2020
+  8071 fn5  01 03 05
+  8071 fn1  00 01 FF 20 20 02 00 00 00 00 00 00 01
+  8081 fn1  01 FF 20 20 02 FF FF FF 03 FF FF FF 04 FF FF FF
+  8081 fn1  05 FF FF FF 06 FF FF FF 07 FF FF FF 08 FF FF FF
+  8081 fn7
+  = status "Applied. To save it, connect the cable" [Report] [Backups] [Onboard macros] G-Lite preset=Strip [Update (off)] […] View=Settings DPI stage=1600 (marked 800) Report rate=1k Invert scrolling=off Effect=Each LED LED=1 <Color FF2020> Brightness=100 Onboard profile=P1 [Revert (off)] [Save to P1 (off)] Speed=0 (off) Startup effect=off Dim lights after=Mouse's default Lights off after=Mouse's default

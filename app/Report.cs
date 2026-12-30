@@ -205,6 +205,38 @@ static class Report
         }
     }
 
+    // A G502 X PLUS has 12 (docs/research/stored-effects.md).
+    const int MostEntities = 16;
+
+    // The custom effects kept on the device, one for each firmware entity of type 8 (g515-konfigurator): 0x8071 fn 0 `FF <n> 01 <slot>
+    // <page>`, page 0 whether it's used and its frames, 1 its timing and brightness, 4 to 6 its name. n is 1 on a G502 X PLUS
+    // (g502x-onboard-rgb) and 0 on the keyboards. The effect's id, pages 2 and 3, stays out of the report.
+    static void StoredEffects(Reader reader, bool mouse)
+    {
+        var count = reader.ReadOnlyCall(0x0003, 0);
+        int slots = 0;
+        for (int entity = 0; count != null && entity < Math.Min((int)count[0], MostEntities); entity++)
+        {
+            var info = reader.ReadOnlyCall(0x0003, 1, (byte)entity);
+            if (info != null && info[0] == 8) slots++;
+        }
+        for (int slot = 0; slot < slots; slot++)
+        {
+            Func<int, byte[]> page = number => reader.ReadOnlyCall(0x8071, 0, 0xFF, (byte)(mouse ? 1 : 0), 1, (byte)slot, (byte)number);
+            var used = page(0);
+            if (used == null)
+            {
+                reader.Output.AppendLine("stored effect " + slot + "=" + reader.Error);
+                break;
+            }
+            var timing = page(1);
+            var name = new[] { 4, 5, 6 }.Select(page).Where(part => part != null).SelectMany(part => part.Skip(5))
+                .TakeWhile(letter => letter != 0 && letter != 0xFF).Select(letter => letter >= 0x20 && letter < 0x7F ? (char)letter : '?');
+            reader.Output.AppendLine("stored effect " + slot + "=" + Hex(used, " ") + " / " + (timing == null ? reader.Error : Hex(timing, " "))
+                + " \"" + string.Concat(name) + "\"");
+        }
+    }
+
     // What racing gear has beside its collections: its USB version and product names, HID++, and the driver of every id it has had on
     // this computer (docs/research/g29.md, rs50.md).
     static void Racing(StringBuilder text, FoundDevice found, string pid)
@@ -352,14 +384,15 @@ static class Report
             text.AppendLine();
             text.AppendLine("collection " + (name == "" ? "main" : name)
                 + (found.HasVendorCollection && Devices.PathOf(id) == found.Path ? ", used by G-Lite" : ""));
-            Collection(text, Devices.PathOf(id), !found.IsInPlayStationMode && pid != "004F" && pid != "0050");
+            Collection(text, Devices.PathOf(id), !found.IsInPlayStationMode && pid != "004F" && pid != "0050" && pid != "0AD8");
         }
         if (found.IsRacingGear) Racing(text, found, pid);
         return text.ToString();
     }
 
     // Without the feature reports' contents for a wheel in a PlayStation mode: a controller's can hold its identity. Nor for an A30,
-    // whose F0 and F1 look like its firmware's (docs/research/a30.md), found with its vendor collection or not.
+    // whose F0 and F1 look like its firmware's (docs/research/a30.md), found with its vendor collection or not, nor for a G735, whose
+    // dongle has the same collections.
     static void Collection(StringBuilder text, string path, bool readsFeatures)
     {
         int page, outputLength;
@@ -528,7 +561,7 @@ static class Report
             case 0x0003:
                 {
                     var count = reader.ReadOnlyCall(0x0003, 0);
-                    for (int entity = 0; count != null && entity < Math.Min((int)count[0], 8); entity++)
+                    for (int entity = 0; count != null && entity < Math.Min((int)count[0], MostEntities); entity++)
                     {
                         var info = reader.ReadOnlyCall(0x0003, 1, (byte)entity);
                         if (info != null) for (int i = 11; i < info.Length; i++) info[i] = 0;
@@ -708,6 +741,7 @@ static class Report
                 reader.Show("control", id, 5, 0, 0, 0);
                 reader.Show("power settings", id, 7, 0, 0, 0);
                 reader.Show("power mode", id, 8, 0, 0, 0);
+                if (found.Has(0x00D0)) StoredEffects(reader, found.Kind == "mouse");
                 break;
             case 0x8081:
                 {

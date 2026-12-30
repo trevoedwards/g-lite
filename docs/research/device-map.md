@@ -105,7 +105,7 @@ Per-product feature capabilities beyond the named captures remain unverified. Us
 | G613 | WPID 4065 / BLE B34F | Battery/G-keys/host-switch, no listed RGB | [S], [K] |
 | G713 | Unknown here | Separate wired Aurora product | Backlog |
 | G715 | Unknown here | Separate wireless Aurora product | Backlog; receiver response alone does not establish keyboard protocol version |
-| G710 / G710+ | USB C24D in manifest | Legacy single-color controls | [L], [K]; verify retail variant |
+| G710 / G710+ | USB C24D in manifest | White light in two zones, G keys, M lights: [g710.md](g710.md) | [L], [K]; one id for both |
 | G810 | USB C331 / C337 | Older per-key RGB route | [K] |
 | G813 | C232 in OpenRGB, identity contested | Regional G815-family implementation lead | [K]; USB registry calls C232 Gaming Virtual Keyboard, so do not auto-classify |
 | G815 | USB C33F | 8071, 8081, 8040, 8100 | [R], [S], [K] |
@@ -139,7 +139,7 @@ The control endpoint may be the USB DAC or wireless dongle rather than the heads
 | G633 | 046D:0A5C | Classic HID++ headset family | [L], [H] |
 | G635 | 046D:0A89 | Classic HID++ headset family | [R], [H] |
 | G733 | 046D:0AB5 / 0AFE / 0B1F | Classic HID++ headset family | [R], [S], [H]; three reference IDs |
-| G735 | 046D:0AD8, OpenLogi-reported | Proprietary/unknown route | [OpenLogi #1675](https://github.com/AprilNEA/OpenLogi/issues/1675) + existing notes; no verified implementation here |
+| G735 | 046D:0AD8 | Centurion in F2 reports on FF03 | [g735.md](g735.md): battery and live colours known, G-Lite's screen untried |
 | G930 | 046D:0A1F | Legacy HID++-style dedicated implementation | [L], [H] |
 | G933 | 046D:0A5B | Classic HID++ headset family | [L], [S], [H] |
 | G935 | 046D:0A87 | Classic HID++ headset family | [R], [S], [H] |
@@ -152,7 +152,7 @@ The control endpoint may be the USB DAC or wireless dongle rather than the heads
 | ASTRO A20 X | 046D:0B34, issue-reported | Unknown in this pass | [HeadsetControl issue search](https://github.com/Sapd/HeadsetControl/issues?q=A20+X), lead |
 | ASTRO A50 X | 046D:0B0B, #40's report | Centurion over FF32 report 02, interface 8 | [a50x.md](a50x.md) |
 | G435 / G321 / G325 / G335 / G331 / G332 / G230 / G231 / G333 | Unknown here | USB/Bluetooth/analog varies; control unknown | Backlog, not assumed HID++ |
-| ASTRO A30 | 9886:004F / 0050, its dongle | Centurion in report F2 on FF03, writes only | [a30.md](a30.md) |
+| ASTRO A30 | 9886:004F / 0050, its dongle | Centurion in report F2 on FF03 | [a30.md](a30.md) |
 | ASTRO A10 / A20 / A40 / MixAmp variants | Unknown here | Analog/USB/base-station routes vary | Backlog; variant + VID/PID first |
 
 ## Wheels, speaker, mat and flight

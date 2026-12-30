@@ -31,10 +31,10 @@ The compiler is `%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`, targeti
 - Keyboards: `app/KeyboardPage.cs`, `KeyboardKinds.cs`, `KeyboardLighting.cs` (`Lighting`, `G515Profile`, `G915Lighting`), `Analog.cs` (the Analog view), `GameMode.cs` (the Game mode key's list and the Game view, shared with the zones keyboards), `KeyBindings.cs` (the keyboards' Bindings view, and the G515's key bindings and macros in G HUB's 0x1B05 files, `docs/G515.md`), `KeyPicture.cs`, `KeyLayout.cs` and the layouts in `app/models/`
 - Zones (the G560 and the 0x8070 keyboards): `app/ZonesPage.cs`, `ZoneLighting.cs`
 - `app/StartupEffect.cs`: the startup effect and demo at power-on (0x8070/0x8071 NV settings), on the mouse, zones and keyboard screens (`docs/startup-effect.md`)
-- Mice: `app/MousePage.cs`, `MouseShapes.cs` (the pictures' shapes), `Mouse.cs` (`IMouse`, `MouseSettings`), `MouseProtocol.cs`, `G9x.cs` (HID++ 1.0 mice), `G600.cs` (the G600's feature reports), `G300.cs` (the G300's), `G602.cs` (the G602's own 0x8080 profile)
+- Mice: `app/MousePage.cs`, `MouseShapes.cs` (the pictures' shapes), `Mouse.cs` (`IMouse`, `MouseSettings`), `MouseProtocol.cs`, `EffectStore.cs` (Each LED kept on a G502 X PLUS, `docs/research/stored-effects.md`), `G9x.cs` (HID++ 1.0 mice), `G600.cs` (the G600's feature reports), `G300.cs` (the G300's), `G602.cs` (the G602's own 0x8080 profile)
 - Button bindings, for mice and the G815's G keys: `app/Buttons.cs`; onboard macros: `app/Macros.cs`, and their view, `app/MacrosView.cs`
-- Headsets: `app/HeadsetPage.cs`, `HeadsetProtocol.cs`; the Centurion headsets share `app/CenturionPage.cs` (their screen) and `app/Centurion.cs` (their transport and reads): the A50 X, `app/A50XPage.cs`, `A50X.cs`, over `A50XBaseStation.cs` (`docs/research/a50x.md`); the A30, `app/A30Page.cs`, `A30.cs` (`docs/research/a30.md`); the PRO X 2 LIGHTSPEED, `app/ProX2Page.cs`, `ProX2.cs`, over `ProX2Dongle.cs` (`docs/research/prox2.md`)
-- G510 and G19: `app/G510Page.cs`, `G510.cs`
+- Headsets: `app/HeadsetPage.cs`, `HeadsetProtocol.cs`; the Centurion headsets share `app/CenturionPage.cs` (their screen) and `app/Centurion.cs` (their transport and reads): the A50 X, `app/A50XPage.cs`, `A50X.cs`, over `A50XBaseStation.cs` (`docs/research/a50x.md`); the A30, `app/A30Page.cs`, `A30.cs` (`docs/research/a30.md`); the PRO X 2 LIGHTSPEED, `app/ProX2Page.cs`, `ProX2.cs`, over `ProX2Dongle.cs` (`docs/research/prox2.md`); the G735, `app/G735Page.cs`, `G735.cs` (`docs/research/g735.md`)
+- G510, G19 and G710+: `app/G510Page.cs`, `G510.cs` (`docs/research/g710.md`)
 - Wheels (G29): `app/WheelPage.cs`, `Wheel.cs` (report, commands, bindings, calibration measured), `WindowsCalibration.cs` (Windows' calibration, through DirectInput) (`docs/research/g29.md`); the RS50: `app/DirectDrivePage.cs`, `DirectDrive.cs`, sharing the G29's picture, listener and bindings through `WheelLayout` (`docs/research/rs50.md`); the other wheels, pedals and shifters, report only: `app/RacingGear.cs`
 - Litra lights: `app/LightPage.cs`, `LitraProtocol.cs`
 - Microphones (Yeti Orb, Yeti GX): `app/MicPage.cs`, `Microphone.cs` (`docs/microphones.md`)
@@ -64,6 +64,7 @@ What each device family is sent, and what was tried on a real one, is in `docs/p
 - Never send the G600's F0, nor the G300's F0, F1 and F2.
 - Never send the G29 a range outside 40 to 900 degrees, nor anything to it in firmware mode (USB AAB8).
 - Never write to a direct drive wheel's force stream (page FFFD), send it force feedback (0x8123) or the G29's F8 commands, nor send anything to racing gear in firmware mode (`RacingGear.FirmwareIds`).
+- 0x00D0 (firmware update) only as `EffectStore.Upload` does it: a G502 X PLUS on its cable, entities 2 to 7, each checked as type 8 (0x0003 fn 1) right before; never another entity, a packet sent twice, or another program's effect replaced.
 - Never write 0x010A (firmware update) on a Centurion headset, or the features G HUB doesn't touch.
 - Never call an A30's 0x0100 fn 4 (factory reset), nor read or write its F0 and F1 reports.
 - Look up feature indexes at runtime (the A30 can't answer a lookup: write only what one of its events showed at its index).
