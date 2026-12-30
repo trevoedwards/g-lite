@@ -58,6 +58,7 @@ class MainWindow : Form
     string available;
     bool wantView, moved;
     Rectangle movingFrom;
+    Icon ownedIcon;
     int bigSize;
     float scale = 1;
     FormWindowState shownState = FormWindowState.Normal;
@@ -698,8 +699,9 @@ class MainWindow : Form
         if (bigPixels != bigSize)
         {
             bigSize = bigPixels;
-            var old = Icon;
-            Icon = Logo.MakeIcon(bigPixels);
+            var old = ownedIcon;
+            ownedIcon = Logo.MakeIcon(bigPixels);
+            Icon = ownedIcon;
             if (old != null) { DestroyIcon(old.Handle); old.Dispose(); }
         }
     }
