@@ -111,3 +111,61 @@ Each finding records:
 - **Finding**: `SendColors` runs `GroupBy`, `ToList`, `Skip().Take().ToList()`, and `SelectMany(new[] { ... }).ToArray()` every frame. For full-color animations, it sends up to ~25 synchronous `CallUnlogged` (`fn 1`) round-trips per frame (code comment on `ShowFrame` notes 30 to 39 ms per full frame over LIGHTSPEED).
 - **Fix (safe)**: Reuse `Dictionary<int, List<int>>` and fixed `byte[16]` parameter arrays.
 - **Hypothesis (do not enable without real-device test)**: Test whether `0x8081` `fn 1`/`fn 6` allow `Hidpp.PostUnlogged` (already used for `0x8080`) followed by one synchronous `ShowFrame` (`fn 7`), watching for error `08` busy or dropped packets.
+
+---
+
+## Tier 1, Tier 2 & Tier 3: Self-Test, Lifecycle, Algorithms, and Smaller Wins
+
+### P-14: Replace `Thread.Sleep(5)` + 30 ms silence loop and parallelize `Traces.cs` self-test
+- **Tier**: T1 | **Est. Gain**: `15x to 45x` faster self-test (90 s to ~2 to 6 s; static est., note `audit-2026-12-23.md` already measured ~30 s with 6 parallel processes) | **Diff Size**: ~20 to 35 LOC | **Risk**: Low
+- **Location**: `app/Traces.cs:342`, `app/Traces.cs:4134`
+- **Finding**: 88 traces run sequentially in one process (`~1,000` steps, 90 s total per `audit-2026-12-23.md`). Each step runs `Application.DoEvents(); Thread.Sleep(5);` waiting for 30 ms of silence; without `timeBeginPeriod(1)`, Windows' default 15.6 ms timer tick stretches each `Sleep(5)` to ~15.6 ms (~47 to 62 ms/step = ~47 to 62 s of pure sleep), plus 120 ms page debounce timers.
+- **Fix**: (1) Wait on an event/completion flag instead of polling `Sleep(5)` for 30 ms of silence (keeping an optional short soak check); (2) shrink debounce timers under test mode; (3) run traces in parallel `--shard` worker processes with isolated temp paths (all 88 traces already use per-run temp dirs).
+
+### P-15: CRC32 and CRC16 lookup tables
+- **Tier**: T1 (per-op ratio; low total wall-clock share) | **Est. Gain**: `15x to 35x` per byte (static est.) | **Diff Size**: ~15 LOC each | **Risk**: Low
+- **Location**: `app/KeyboardLighting.cs:333`, `app/MouseProtocol.cs:362`
+- **Finding**: Both `G515Profile.Crc32` (`0xEDB88320`) and `MouseProtocol.Crc` (`0x1021`) run bit-by-bit loops (8 iterations per byte).
+- **Fix**: Precompute one 256-entry `uint[]` (1 KB) and one 256-entry `ushort[]` (512 B) lookup table. Note: onboard files are small (16 to 255 bytes), so HID I/O dominates wall-clock save time; still a clean tiny optimization.
+
+### P-16: Defer layout/rescale of hidden pages on `WM_DPICHANGED`
+- **Tier**: T2 | **Est. Gain**: `5x to 15x` faster DPI changes with many devices (30 devices: 800 ms measured in `docs/code-map.md` to ~50 to 100 ms est.) | **Diff Size**: ~20 to 30 LOC | **Risk**: Medium (verify WinForms `Scale` behavior across 100%/150%/200%)
+- **Location**: `app/Program.cs:651`
+- **Finding**: `MainWindow.Rescale` calls `Scale()` and `PerformLayout()` eagerly on every page in `pages.Values`, including 29 hidden pages when 30 devices are present.
+- **Fix**: Mark hidden pages with a `needsLayout` flag and call `PerformLayout()` lazily on `VisibleChanged` (keeping the visible page immediate).
+
+### P-17: Skip redundant `Rescan()` on every `ShowPanel()`
+- **Tier**: T2 | **Est. Gain**: `100%` of redundant opens eliminated (saves hundreds of ms to seconds when wireless devices sleep; static est.) | **Diff Size**: ~5 LOC | **Risk**: Low
+- **Location**: `app/Program.cs:1015`
+- **Finding**: `ShowPanel()` triggers a full `Rescan()` every time the user opens the window from the tray, even though `WM_DEVICECHANGE` (`0x0219`) and receiver `0x41` notices already trigger `RescanSoon()`, and `ReadBatteries()` is already throttled to 5 s.
+- **Fix**: Skip `Rescan()` in `ShowPanel()` if a scan finished within the last 15 to 30 s and `watch != null && !watch.Ended`.
+
+### P-18: Smaller clean wins (Tier 3)
+| ID | Finding | Location | Est. Gain | Diff | Fix |
+|---|---|---|---|---|---|
+| P-18a | Reverse feature lookup via LINQ `Where().Select().FirstOrDefault()` on every HID++ call | `app/Hidpp.cs:55`, `app/Hidpp.cs:191`, `app/Hidpp.cs:227` | `5x to 20x` per lookup | ~4 LOC | Keep `int[] featureIds = new int[256]` alongside `features` dict |
+| P-18b | `new Task[] { pending }` alloc + `Skip(4).ToArray()` in `Hidpp` & `ScanProbe` | `app/Hidpp.cs:256`, `app/Hidpp.cs:273`, `app/Devices.cs:774` | `2x to 5x` less GC per call | ~6 LOC | Use `pending.Wait(ms)` (already used in `Centurion.cs:51`) and `Buffer.BlockCopy` |
+| P-18c | String-concat + float boxing key in `Ui.Get` (`points + "\|" + face + "\|" + DpiScale`); old DPI fonts never evicted | `app/Ui.cs:59` | `5x to 15x` per font lookup | ~10 LOC | Use value-type `struct FontKey : IEquatable<FontKey>` and prune old DPI fonts on rescale |
+| P-18d | Uncompiled `Regex.IsMatch` on every HID path in the OS inside `Devices.Ids`/`Ports` and duplicate `HidIds()` in `UnreachableRacingGear` | `app/Devices.cs:94`, `app/Devices.cs:190`, `app/Devices.cs:245` | `3x to 10x` scan string filtering | ~8 LOC | Use `IndexOf(..., OrdinalIgnoreCase)` / `RegexOptions.Compiled` and reuse `ids` |
+| P-18e | Double `TextRenderer.MeasureText` inside `RowTitle.OnPaint` and `O(rows * controls)` in `Rows.FitTitle` | `app/Rows.cs:67`, `app/Rows.cs:239` | `2x to 5x` per row paint/layout | ~10 LOC | Cache `cut`/tooltip state on `TextChanged`/`Resize` |
+| P-18f | `list.IndexOf(device)` inside loop in `MainWindow.Apply` and `Ui.Forget()` inside `Remove` loop | `app/Program.cs:594`, `app/Program.cs:642` | `O(N^2)` to `O(N)` | ~6 LOC | Track loop index; call `Ui.Forget()` once after removing stale pages |
+| P-18g | `BatteryIcons.Save` calls `Settings.Set` twice per icon (compounds with P-01) | `app/TrayBattery.cs:111` | `N x` fewer writes | ~6 LOC | Add batch `Settings.SetMany` / write once at end of save |
+| P-18h | `KeyLayout.Parse` nested backtracking Regex on embedded JSON | `app/KeyLayout.cs:124` | `3x to 10x` layout parse | ~20 LOC | Replace with simple string/index JSON reader |
+| P-18i | `G515Profile.Preview` allocates 4 arrays/iterators via `.Concat().Concat().ToArray()` | `app/KeyboardLighting.cs:465` | Low GC per preview | ~4 LOC | Copy directly into `byte[13]` |
+
+### P-19: Tradeoff note: `WindowHelpers.Trim()` (`EmptyWorkingSet`)
+- **Location**: `app/WindowHelpers.cs:46`, `app/WindowHelpers.cs:50`, `app/Program.cs:1053`
+- **Note**: `HidePanel()` calls `GC.Collect(); GC.WaitForPendingFinalizers(); EmptyWorkingSet(GetCurrentProcess());`. That drops Task Manager RAM while minimized to tray, at the cost of paging out the entire working set and causing page-fault latency spikes on the next `ShowPanel()`. Worth benchmarking after the OBELISK hold lifts before deciding whether to keep `GC.Collect` only or skip `EmptyWorkingSet`.
+
+## Recommended Implementation Order (Highest ROI per Line)
+
+1. **P-01** (`Settings.cs` cache, ~18 LOC, `5,000x to 20,000x` per call)
+2. **P-03** (`Hidpp.cs` `outputLength` cache, ~5 LOC, `30x to 100x` per lookup)
+3. **P-08 + P-09** (Stop idle 30 FPS timers on Static/Off/Live/hidden, ~12 LOC, `100%` idle CPU removed)
+4. **P-02** (`DeviceWatcher` `ReadAsync`, ~12 LOC, eliminates ThreadPool starvation stalls)
+5. **P-07** (`Logo.Draw` `LockBits`, ~18 LOC, `100x to 400x` faster icon generation)
+6. **P-14** (`Traces.cs` settle event + parallel shards, ~30 LOC, `15x to 45x` faster self-test)
+7. **P-11** (`Ui.Fill` skip `new Pen` when `edge == fill` + `KeyPicture` path cache, ~30 LOC, `5x to 15x` paint)
+8. **P-10** (`ScreenCapture` union bounding box, ~25 LOC, `4x to 5x` capture; DXGI later for `10x to 30x+`)
+9. **P-04 + P-05 + P-06** (`Hidpp` handle cache, `Log` buffering, `Backups.Save` single scan)
+10. **P-12 + P-13 + P-15 + P-16 + P-17 + P-18**
