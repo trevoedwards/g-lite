@@ -15,29 +15,24 @@ powershell -NoProfile -Command "if (Get-ChildItem Cert:\CurrentUser\My | Where-O
 if not errorlevel 1 set HAS_CERT=1
 
 if defined SIGNTOOL if defined HAS_CERT (
-    echo [1/3] Signing build\GLite.exe with cert %SIGN_THUMBPRINT%
-    "%SIGNTOOL%" sign /sha1 %SIGN_THUMBPRINT% /fd sha256 /td sha256 /tr http://timestamp.digicert.com /d G-Lite /du https://g-lite.org build\GLite.exe
-    if errorlevel 1 (
-        echo Timestamp failed; signing build\GLite.exe without timestamp
-        "%SIGNTOOL%" sign /sha1 %SIGN_THUMBPRINT% /fd sha256 /d G-Lite /du https://g-lite.org build\GLite.exe || (echo Build failed: signing GLite.exe failed & exit /b 1)
-    )
+    echo [1/4] Signing build\GLite.exe with cert %SIGN_THUMBPRINT% (no external timestamp)
+    "%SIGNTOOL%" sign /fd SHA256 /sha1 %SIGN_THUMBPRINT% /s My /d G-Lite /du https://g-lite.org build\GLite.exe || (echo Build failed: signing GLite.exe failed & exit /b 1)
 ) else (
-    echo [1/3] Skipping signing of build\GLite.exe (signtool or cert not found)
+    echo [1/4] Skipping signing of build\GLite.exe (signtool or cert not found)
 )
 
 set ICON_OPT=
 if exist build\GLite.ico set ICON_OPT=/win32icon:build\GLite.ico
-echo [2/3] Building Windows installer (build\GLiteSetup.exe)
+echo [2/4] Building Windows installer (build\GLiteSetup.exe)
 "%CSC%" /nologo /optimize /target:winexe %ICON_OPT% /out:build\GLiteSetup.exe /resource:build\GLite.exe,GLite.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll ..\installer\GLiteSetup.cs || (echo Build failed: GLiteSetup.exe didn't compile & exit /b 1)
 
 if defined SIGNTOOL if defined HAS_CERT (
-    echo [3/3] Signing build\GLiteSetup.exe with cert %SIGN_THUMBPRINT%
-    "%SIGNTOOL%" sign /sha1 %SIGN_THUMBPRINT% /fd sha256 /td sha256 /tr http://timestamp.digicert.com /d "G-Lite Setup" /du https://g-lite.org build\GLiteSetup.exe
-    if errorlevel 1 (
-        echo Timestamp failed; signing build\GLiteSetup.exe without timestamp
-        "%SIGNTOOL%" sign /sha1 %SIGN_THUMBPRINT% /fd sha256 /d "G-Lite Setup" /du https://g-lite.org build\GLiteSetup.exe || (echo Build failed: signing GLiteSetup.exe failed & exit /b 1)
-    )
+    echo [3/4] Signing build\GLiteSetup.exe with cert %SIGN_THUMBPRINT% (no external timestamp)
+    "%SIGNTOOL%" sign /fd SHA256 /sha1 %SIGN_THUMBPRINT% /s My /d "G-Lite Setup" /du https://g-lite.org build\GLiteSetup.exe || (echo Build failed: signing GLiteSetup.exe failed & exit /b 1)
+    echo [4/4] Verifying thumbprint and integrity (self-signed UnknownError is expected)
+    powershell -NoProfile -Command "foreach ($f in 'build\GLite.exe','build\GLiteSetup.exe') { $sig = Get-AuthenticodeSignature $f; if ($sig.Status -eq 'HashMismatch' -or $sig.Status -eq 'NotSigned' -or $sig.SignerCertificate.Thumbprint -ne '%SIGN_THUMBPRINT%') { Write-Host \"FAIL $f : $($sig.Status) $($sig.SignerCertificate.Thumbprint)\"; exit 1 }; Write-Host \"OK   $f : $($sig.Status) ($($sig.SignerCertificate.Thumbprint))\" }" || exit /b 1
 ) else (
-    echo [3/3] Skipping signing of build\GLiteSetup.exe
+    echo [3/4] Skipping signing of build\GLiteSetup.exe
+    echo [4/4] Skipping signature verification
 )
 for %%f in ("build\GLiteSetup.exe") do echo Done: %%~ff, %%~zf bytes
