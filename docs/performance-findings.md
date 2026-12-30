@@ -59,3 +59,55 @@ Each finding records:
 - **Location**: `app/Backups.cs:37`, `app/Backups.cs:39`, `app/Backups.cs:64`, `app/Backups.cs:68`, `app/Backups.cs:79`
 - **Finding**: `Backups.Save` calls `List(device)` twice. Each call reads every backup file (up to 10+) from disk and hex-decodes every byte using `Enumerable.Range().Select(i => Convert.ToByte(hex.Substring(i * 2, 2), 16))` (allocating a 2-char string per byte). `Hex()` similarly allocates a 2-char string per byte.
 - **Fix**: List and parse timestamps from filenames only; decode only the newest file for deduplication; prune oldest files without decoding their contents. Replace LINQ `Hex`/`Bytes` with direct char/nibble loops.
+
+---
+
+## Tier 1 & Tier 2: Rendering, Timers, Capture, and Live Effects
+
+### P-07: Replace `Bitmap.GetPixel` / `SetPixel` in `Logo.Draw`
+- **Tier**: T1 | **Est. Gain**: `100x to 400x` icon generation (static est.) | **Diff Size**: ~15 to 20 LOC | **Risk**: Low
+- **Location**: `app/Logo.cs:12`, `app/Logo.cs:35`
+- **Finding**: Nested `y`/`x` loop calls `disc.GetPixel(x, y)`, `letters.GetPixel(x, y)`, and `bitmap.SetPixel(x, y, ...)`: `3 * size^2` GDI+ lock/unlock calls (`196,608` calls at `256x256`, `12,288` at `64x64`, `3,072` at `32x32`). Called across all 8 sizes in `WriteIco` and on DPI changes via `MainWindow.RefreshIcons()`.
+- **Fix**: Single `LockBits` + `Marshal.Copy` pass over the three 32bpp ARGB buffers using integer math, then `UnlockBits`.
+
+### P-08: Stop `MovingPicture` 30 FPS timer for Static, Off, and Live previews
+- **Tier**: T1 | **Est. Gain**: `>1,000x` (100% idle repaint eliminated; static est.) | **Diff Size**: ~6 to 10 LOC | **Risk**: Low
+- **Location**: `app/Controls.cs:177`, `app/Controls.cs:184`, `app/Controls.cs:189`, `app/KeyPicture.cs:56`, `app/MousePage.cs:62`
+- **Finding**: `MovingPicture.Moves` returns `true` whenever `!Picking`. Even when a keyboard or mouse is set to `Static` (`0x01`), `Off` (`0x00`), or `live` (where `ShowLive` already calls `Invalidate()`), the 33 ms timer fires 30 times/sec and repaints every key (~104 to 115 keys) or the full mouse silhouette + radial glow. At ~345 GDI+ object allocations per `KeyPicture` frame, that is ~10,350 GDI+ object allocations/sec while showing a completely static image.
+- **Fix**: Override `Moves` in `KeyPicture` (`!Picking && !live && id != 0x00 && id != 0x01`) and `MousePicture` (false when lighting is Static/Off), and update `timer.Enabled` whenever the effect or `live` changes.
+
+### P-09: Stop `KeyboardView` always-on 30 FPS timer when hidden
+- **Tier**: T1 | **Est. Gain**: `>1,000x` (100% CPU eliminated while hidden; static est.) | **Diff Size**: ~4 LOC | **Risk**: Low
+- **Location**: `app/KeyboardView.cs:77`, `app/KeyboardView.cs:79`, `app/KeyboardView.cs:218`
+- **Finding**: `KeyboardView` starts its 33 ms timer unconditionally in the constructor and never stops it when `Hide()` is called. When visible, `OnPaint` allocates 3 `Font`s, ~104 `GraphicsPath`s, ~312 `SolidBrush`es, ~104 `Pen`s, ~104 `StringFormat`s, and ~104 `double[3]` arrays inside `Hsv()` per frame (~30,000+ allocs/sec at 30 FPS).
+- **Fix**: Bind `timer.Enabled = Visible` in `VisibleChanged` (and reuse fonts/pens/brushes/StringFormat inside `OnPaint`).
+
+### P-10: Capture Screen Effect bounding box once per frame instead of N x `StretchBlt`
+- **Tier**: T2 (T1 stretch with DXGI) | **Est. Gain**: `4x to 5x` (bounding-box `StretchBlt`, ~25 LOC) or `10x to 30x+` (DXGI Desktop Duplication, ~120+ LOC) | **Diff Size**: ~25 LOC (GDI) / ~120+ LOC (DXGI) | **Risk**: Low (GDI) / Medium (DXGI, multi-GPU & HDR)
+- **Location**: `app/Screen.cs:173`, `app/Screen.cs:195`, `app/Screen.cs:227`
+- **Finding**: `ScreenCapture.Sample` calls `Shrink` once per zone (default 4, max 5). Each call does `GetDC(0)`, `new Bitmap(8, 8)`, `Graphics.FromImage`, `GetHdc`, `SetStretchBltMode`, `SetBrushOrgEx`, a DWM-synchronized GPU-to-CPU `StretchBlt`, `ReleaseDC`, `LockBits`, `new byte[stride]`, and 8 row-by-row `Marshal.Copy` calls.
+- **Fix (small)**: Compute the union rectangle of all zones, run one `StretchBlt` into a reusable bitmap, copy once via `LockBits` + single `Marshal.Copy`, and average each zone's sub-rectangle from memory.
+- **Stretch (larger)**: Replace GDI `StretchBlt` with `IDXGIOutputDuplication` for hardware GPU downscale/readback without full DWM stall.
+
+### P-11: Skip `new Pen` when `edge == fill` in `Ui.Fill` and cache keycap `GraphicsPath[]` in `KeyPicture`
+- **Tier**: T2 | **Est. Gain**: `5x to 15x` faster `KeyPicture.OnPaint`, ~0 steady-state GDI+ allocs/frame (static est.) | **Diff Size**: ~25 to 35 LOC | **Risk**: Low
+- **Location**: `app/Ui.cs:261`, `app/Ui.cs:267`, `app/KeyPicture.cs:198`, `app/KeyPicture.cs:572`
+- **Finding**: `Ui.Fill` allocates `new GraphicsPath()`, `new SolidBrush(fill)`, and `new Pen(edge)` even when `edge == fill` (the case for every keycap in `KeyPicture`, `ThinBar`, `Wheel`, and `Logo` background). For 115 keys at 30 FPS: ~10,350 GDI+ object allocs/sec and ~13,800 `AddArc` calls/sec. `PaintLive` also allocates `new HashSet<int>()` every frame even when `!dragging`.
+- **Fix**: Guard `new Pen(edge)` inside `if (edge != fill)`, reuse `[ThreadStatic]` `SolidBrush`/`Pen`, and cache rounded keycap `GraphicsPath[]` in `KeyPicture` invalidated only on resize/DPI/model change.
+
+### P-12: Precompute FFT/Hann tables and cache `KeyField.Along`/`Lanes` in `LiveEffects.cs`
+- **Tier**: T2 | **Est. Gain**: `3x to 10x` faster DSP/frame math, ~95%+ fewer GC allocs/sec (static est.) | **Diff Size**: ~35 LOC | **Risk**: Low
+- **Location**: `app/LiveEffects.cs:206`, `app/LiveEffects.cs:251`, `app/LiveEffects.cs:287`, `app/LiveEffects.cs:290`, `app/LiveEffects.cs:557`, `app/LiveEffects.cs:565`
+- **Finding**: At 25 FPS wired:
+  - `AudioLoopback.Bands` allocates `real[1024]`, `imaginary[1024]`, `bands[count]`, and recomputes 1,024 `Math.Cos` Hann weights, 40 `Math.Pow`, and FFT twiddle `Cos`/`Sin` every frame.
+  - `Audio.Frame`, `Rain.Frame`, and `Fire.Frame` call `field.Lanes()` and `field.Along()` (LINQ `.Select().ToArray()`) every frame.
+  - `Echo.Frame` calls `pressedAt.Where(...).Select(...).ToList()` and `presses.Take()` (`.ToList()` even when empty), plus `Math.Sqrt` inside nested `O(keys * activePresses)`.
+  - `Rain.Frame` allocates `new double[3]` per spawned drop.
+- **Fix**: Precompute Hann window, twiddle tables, and band bin bounds; reuse `real`/`imaginary`/`bands` buffers; cache `Along`/`Lanes` per direction on `KeyField`; skip `ToList()` when empty; compare squared distance in `Echo.Frame`.
+
+### P-13: Remove per-frame LINQ churn in `KeyLights.SendColors` and test `PostUnlogged` hypothesis
+- **Tier**: T2 (T1 hypothesis) | **Est. Gain**: Low-GC allocation win (safe); `5x to 15x` wireless FPS/latency *only if hardware accepts pipelining* | **Diff Size**: ~25 LOC | **Risk**: Low (alloc cleanup) / Hardware check (`PostUnlogged`)
+- **Location**: `app/Screen.cs:368`
+- **Finding**: `SendColors` runs `GroupBy`, `ToList`, `Skip().Take().ToList()`, and `SelectMany(new[] { ... }).ToArray()` every frame. For full-color animations, it sends up to ~25 synchronous `CallUnlogged` (`fn 1`) round-trips per frame (code comment on `ShowFrame` notes 30 to 39 ms per full frame over LIGHTSPEED).
+- **Fix (safe)**: Reuse `Dictionary<int, List<int>>` and fixed `byte[16]` parameter arrays.
+- **Hypothesis (do not enable without real-device test)**: Test whether `0x8081` `fn 1`/`fn 6` allow `Hidpp.PostUnlogged` (already used for `0x8080`) followed by one synchronous `ShowFrame` (`fn 7`), watching for error `08` busy or dropped packets.
