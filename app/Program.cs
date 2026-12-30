@@ -324,7 +324,6 @@ class MainWindow : Form
 
     void ShowSettings()
     {
-        ShowPage(null);
         runToggle.Checked = StartupOn();
         checkToggle.Checked = Updater.CheckForUpdates;
         autoToggle.Checked = Updater.Auto;
@@ -343,7 +342,6 @@ class MainWindow : Form
     void ShowLogs()
     {
         if (logsPage.Visible) return;
-        ShowPage(null);
         foreach (var page in pages.Values) page.Visible = false;
         empty.Visible = false;
         settingsPage.Visible = false;
@@ -357,7 +355,6 @@ class MainWindow : Form
 
     void ShowUpdatePage(bool fromSettings)
     {
-        ShowPage(null);
         foreach (var page in pages.Values) page.Visible = false;
         empty.Visible = false;
         settingsPage.Visible = false;

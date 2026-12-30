@@ -857,6 +857,18 @@ class KeyboardPage : DevicePage
         problem = "The " + runningName + " effect couldn't reach the keyboard: " + error.Message;
     }
 
+    void SendOpenFailed(string message)
+    {
+        sending = false;
+        claimed = false;
+        sent = null;
+        sentColors = null;
+        force = true;
+        failing = true;
+        nextTry = DateTime.UtcNow.AddSeconds(5);
+        problem = "The " + runningName + " effect couldn't reach the keyboard: " + message;
+    }
+
     void Worked()
     {
         if (!failing) return;
@@ -890,7 +902,7 @@ class KeyboardPage : DevicePage
                 }
                 catch (Exception ex) { Failed(ex); throw; }
                 finally { sending = false; }
-            }, null, message => { sending = false; });
+            }, null, SendOpenFailed);
             return;
         }
         if (released) { released = false; force = true; ClearStatus(); }
@@ -941,7 +953,7 @@ class KeyboardPage : DevicePage
             }
             catch (Exception ex) { Failed(ex); throw; }
             finally { sending = false; }
-        }, null, message => { sending = false; });
+        }, null, SendOpenFailed);
     }
 
     int[] animFrameColors;
@@ -1022,7 +1034,7 @@ class KeyboardPage : DevicePage
             }
             catch (Exception ex) { Failed(ex); throw; }
             finally { sending = false; }
-        }, null, message => { sending = false; });
+        }, null, SendOpenFailed);
     }
 
     void ShowAnimation(int[] frameColors)
